@@ -8,10 +8,10 @@ import { Button, Card, EmptyState, Avatar } from '../ui';
 import { money, STATUS, formatDate } from '../utils';
 
 const STEPS = [
-  { label: 'Order placed', icon: 'receipt' },
+  { label: 'Moto requested', icon: 'megaphone' },
   { label: 'Rider accepted', icon: 'person' },
   { label: 'On the way', icon: 'bicycle' },
-  { label: 'Delivered', icon: 'checkmark' },
+  { label: 'Completed', icon: 'checkmark' },
 ];
 
 export default function OrderDetailScreen({ route }) {
@@ -19,7 +19,7 @@ export default function OrderDetailScreen({ route }) {
   const [order, setOrder] = useState(null); // null = loading, false = not found
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('orders').select('*').eq('id', orderId).maybeSingle();
+    const { data, error } = await supabase.from('rides').select('*').eq('id', orderId).maybeSingle();
     setOrder(error || !data ? false : data);
   }, [orderId]);
 
@@ -27,13 +27,13 @@ export default function OrderDetailScreen({ route }) {
     load();
   }, [load]);
 
-  useLive('order-detail', 'orders', `id=eq.${orderId}`, load);
+  useLive('ride-detail', 'rides', `id=eq.${orderId}`, load);
 
   if (order === null) return <ActivityIndicator color={colors.orange} style={{ marginTop: 60 }} />;
   if (order === false)
     return (
       <View style={s.screen}>
-        <EmptyState icon="alert-circle-outline" title="Order not found" />
+        <EmptyState icon="alert-circle-outline" title="Ride not found" />
       </View>
     );
 
@@ -42,14 +42,14 @@ export default function OrderDetailScreen({ route }) {
   const cancelled = order.status === 'cancelled';
 
   const cancel = () =>
-    Alert.alert('Cancel this order?', 'You can only cancel before a rider accepts it.', [
-      { text: 'Keep order', style: 'cancel' },
+    Alert.alert('Cancel this ride?', 'The rider will be told.', [
+      { text: 'Keep ride', style: 'cancel' },
       {
-        text: 'Cancel order',
+        text: 'Cancel ride',
         style: 'destructive',
         onPress: async () => {
-          const { data, error } = await supabase.rpc('cancel_order', { p_order: order.id });
-          if (error || !data) Alert.alert('Could not cancel', 'A rider may have just accepted your order.');
+          const { data, error } = await supabase.rpc('cancel_ride', { p_ride: order.id });
+          if (error || !data) Alert.alert('Could not cancel', 'The trip may have just started.');
           load();
         },
       },
@@ -64,7 +64,7 @@ export default function OrderDetailScreen({ route }) {
         </View>
         <Text style={[s.heroTitle, { color: st.color }]}>{st.label}</Text>
         <Text style={s.heroSub}>
-          {order.shop_name} · {formatDate(order.created_at)}
+          {order.kind === 'parcel' ? 'Parcel' : 'Ride'} · {formatDate(order.created_at)}
         </Text>
       </View>
 
@@ -99,7 +99,7 @@ export default function OrderDetailScreen({ route }) {
               <Text style={s.riderName}>{order.rider_name}</Text>
               <Text style={s.riderSub}>Moto rider</Text>
             </View>
-            {order.rider_phone && order.status !== 'delivered' ? (
+            {order.rider_phone && order.status !== 'completed' ? (
               <Button title="Call" icon="call" small onPress={() => Linking.openURL(`tel:${order.rider_phone}`)} />
             ) : null}
           </View>
@@ -108,26 +108,21 @@ export default function OrderDetailScreen({ route }) {
 
       {/* Receipt */}
       <Card>
-        <Text style={s.label}>Order summary</Text>
-        <View style={{ marginTop: 10 }}>
-          {order.items?.map((i) => (
-            <View key={i.id} style={s.rowLine}>
-              <Text style={s.qty}>{i.qty}×</Text>
-              <Text style={[s.t, { flex: 1 }]} numberOfLines={1}>
-                {i.name}
-              </Text>
-              <Text style={s.t}>{money(i.qty * i.price)}</Text>
-            </View>
-          ))}
+        <Text style={s.label}>Trip</Text>
+        <View style={{ marginTop: 12, gap: 12 }}>
+          <View style={s.place}>
+            <Ionicons name="radio-button-on" size={18} color={colors.ok} />
+            <Text style={s.t}>{order.pickup_text || (order.pickup ? 'My current location' : '—')}</Text>
+          </View>
+          <View style={s.place}>
+            <Ionicons name="location" size={18} color={colors.orange} />
+            <Text style={s.t}>{order.dest_text}</Text>
+          </View>
         </View>
         <View style={s.divider} />
         <View style={s.rowLine}>
-          <Text style={[s.t, { flex: 1, color: colors.muted }]}>Delivery</Text>
-          <Text style={s.t}>{money(order.delivery_fee)}</Text>
-        </View>
-        <View style={s.rowLine}>
-          <Text style={[s.total, { flex: 1 }]}>Total (cash)</Text>
-          <Text style={[s.total, { color: colors.orange }]}>{money(order.total)}</Text>
+          <Text style={[s.total, { flex: 1 }]}>Price (cash)</Text>
+          <Text style={[s.total, { color: colors.orange }]}>{money(order.price)}</Text>
         </View>
         {order.note ? (
           <View style={s.noteBox}>
@@ -137,7 +132,7 @@ export default function OrderDetailScreen({ route }) {
         ) : null}
       </Card>
 
-      {order.status === 'new' ? <Button title="Cancel order" variant="danger" icon="close" onPress={cancel} /> : null}
+      {order.status === 'new' || order.status === 'accepted' ? <Button title="Cancel ride" variant="danger" icon="close" onPress={cancel} /> : null}
     </ScrollView>
   );
 }
@@ -169,6 +164,7 @@ const s = StyleSheet.create({
   riderName: { color: colors.text, fontWeight: '700', fontSize: 16 },
   riderSub: { color: colors.muted, marginTop: 2, fontSize: 13 },
 
+  place: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rowLine: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
   qty: { color: colors.orange, fontWeight: '800', width: 34, fontSize: 15 },
   t: { color: colors.text, fontSize: 15 },

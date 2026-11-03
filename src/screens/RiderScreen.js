@@ -17,9 +17,9 @@ export default function RiderScreen() {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
-      .from('orders')
+      .from('rides')
       .select('*')
-      .in('status', ['new', 'accepted', 'picked_up'])
+      .in('status', ['new', 'accepted', 'ontrip'])
       .order('created_at', { ascending: true });
     if (error) {
       setOrders([]);
@@ -33,7 +33,7 @@ export default function RiderScreen() {
     load();
   }, [load]);
 
-  useLive('rider-orders', 'orders', null, load);
+  useLive('rider-rides', 'rides', null, load);
 
   // While I have an active order, send my location so the customer can follow the moto.
   const activeIds = (orders || []).filter((o) => o.rider_id === user.id).map((o) => o.id);
@@ -54,7 +54,7 @@ export default function RiderScreen() {
         (pos) => {
           const rider_location = { latitude: pos.coords.latitude, longitude: pos.coords.longitude };
           activeIds.forEach((id) => {
-            supabase.from('orders').update({ rider_location }).eq('id', id).then(() => {});
+            supabase.from('rides').update({ rider_location }).eq('id', id).then(() => {});
           });
         }
       );
@@ -72,15 +72,15 @@ export default function RiderScreen() {
   }, [activeKey]);
 
   const setStatus = async (order, patch) => {
-    const { error } = await supabase.from('orders').update(patch).eq('id', order.id);
+    const { error } = await supabase.from('rides').update(patch).eq('id', order.id);
     if (error) Alert.alert('Could not update', 'Check your internet connection and try again.');
     load();
   };
 
   const accept = async (o) => {
-    const { data, error } = await supabase.rpc('accept_order', { p_order: o.id });
+    const { data, error } = await supabase.rpc('accept_ride', { p_ride: o.id });
     if (error) Alert.alert('Could not accept', 'Check your internet connection and try again.');
-    else if (!data) Alert.alert('Too late', 'This order was cancelled or taken by another rider.');
+    else if (!data) Alert.alert('Too late', 'This ride was cancelled or taken by another rider.');
     load();
   };
 
@@ -94,11 +94,11 @@ export default function RiderScreen() {
 
   const header = (
     <View style={{ gap: 14, marginBottom: 4 }}>
-      <Text style={s.title}>Deliveries</Text>
+      <Text style={s.title}>Rides</Text>
       <View style={s.stats}>
         <View style={[s.stat, { backgroundColor: colors.orangeSoft }]}>
           <Text style={[s.statNum, { color: colors.orange }]}>{available}</Text>
-          <Text style={s.statLabel}>New orders</Text>
+          <Text style={s.statLabel}>New requests</Text>
         </View>
         <View style={[s.stat, { backgroundColor: colors.tealSoft }]}>
           <Text style={[s.statNum, { color: colors.teal }]}>{mine}</Text>
@@ -122,7 +122,7 @@ export default function RiderScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={header}
           ListEmptyComponent={
-            <EmptyState icon="bicycle-outline" title="No orders right now" text="New orders appear here automatically." />
+            <EmptyState icon="bicycle-outline" title="No requests right now" text="New ride requests appear here automatically." />
           }
           renderItem={({ item: o }) => {
             const st = STATUS[o.status] || STATUS.new;
@@ -130,18 +130,15 @@ export default function RiderScreen() {
               <Card>
                 <View style={s.rowBetween}>
                   <Text style={s.shop} numberOfLines={1}>
-                    {o.shop_name}
+                    {o.kind === 'parcel' ? 'Parcel' : 'Moto ride'}
                   </Text>
                   <Pill label={st.short} color={st.color} bg={st.bg} icon={st.icon} />
                 </View>
                 <Text style={s.date}>{formatDate(o.created_at)}</Text>
 
                 <View style={s.items}>
-                  {o.items?.map((i) => (
-                    <Text key={i.id} style={s.item}>
-                      {i.qty}× {i.name}
-                    </Text>
-                  ))}
+                  <Text style={s.item}>From: {o.pickup_text || (o.pickup ? 'Customer location (GPS)' : '—')}</Text>
+                  <Text style={s.item}>To: {o.dest_text}</Text>
                 </View>
 
                 <View style={s.person}>
@@ -158,39 +155,33 @@ export default function RiderScreen() {
                 ) : null}
 
                 <View style={s.cash}>
-                  <Text style={s.cashLabel}>Collect cash</Text>
-                  <Text style={s.cashValue}>{money(o.total)}</Text>
+                  <Text style={s.cashLabel}>Price (cash)</Text>
+                  <Text style={s.cashValue}>{money(o.price)}</Text>
                 </View>
-                <Text style={s.breakdown}>
-                  Items {money(o.subtotal)} + delivery {money(o.delivery_fee)}
-                </Text>
 
                 <View style={s.actions}>
-                  {o.status === 'new' && <Button title="Accept order" icon="checkmark" onPress={() => accept(o)} style={{ flex: 1 }} />}
+                  {o.status === 'new' && <Button title="Accept ride" icon="checkmark" onPress={() => accept(o)} style={{ flex: 1 }} />}
 
                   {o.status === 'accepted' && (
                     <>
-                      <Button title="Go to shop" icon="navigate" variant="ghost" onPress={() => navigate(o.shop_location)} style={{ flex: 1 }} />
-                      <Button title="Picked up" icon="bag-check" onPress={() => setStatus(o, { status: 'picked_up' })} style={{ flex: 1 }} />
+                      <Button title="Go to customer" icon="navigate" variant="ghost" onPress={() => navigate(o.pickup)} style={{ flex: 1 }} />
+                      <Button title="Start trip" icon="play" onPress={() => setStatus(o, { status: 'ontrip' })} style={{ flex: 1 }} />
                     </>
                   )}
 
-                  {o.status === 'picked_up' && (
-                    <>
-                      <Button title="Go to customer" icon="navigate" variant="ghost" onPress={() => navigate(o.dropoff)} style={{ flex: 1 }} />
-                      <Button
-                        title="Delivered"
-                        icon="checkmark-done"
-                        variant="success"
-                        onPress={() =>
-                          Alert.alert('Delivered?', `Did you collect ${money(o.total)} in cash?`, [
-                            { text: 'Not yet', style: 'cancel' },
-                            { text: 'Yes, delivered', onPress: () => setStatus(o, { status: 'delivered' }) },
-                          ])
-                        }
-                        style={{ flex: 1 }}
-                      />
-                    </>
+                  {o.status === 'ontrip' && (
+                    <Button
+                      title="Trip finished"
+                      icon="checkmark-done"
+                      variant="success"
+                      onPress={() =>
+                        Alert.alert('Finished?', `Did you collect ${money(o.price)} in cash?`, [
+                          { text: 'Not yet', style: 'cancel' },
+                          { text: 'Yes, finished', onPress: () => setStatus(o, { status: 'completed' }) },
+                        ])
+                      }
+                      style={{ flex: 1 }}
+                    />
                   )}
                 </View>
 

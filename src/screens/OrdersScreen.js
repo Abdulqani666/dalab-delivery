@@ -15,8 +15,8 @@ export default function OrdersScreen({ navigation }) {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
-      .from('orders')
-      .select('id, shop_name, total, status, created_at, items')
+      .from('rides')
+      .select('id, dest_text, price, status, created_at, kind')
       .eq('customer_id', user.id)
       .order('created_at', { ascending: false });
     setOrders(error ? [] : data);
@@ -26,11 +26,11 @@ export default function OrdersScreen({ navigation }) {
     load();
   }, [load]);
 
-  useLive('my-orders', 'orders', `customer_id=eq.${user.id}`, load);
+  useLive('my-rides', 'rides', `customer_id=eq.${user.id}`, load);
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <Text style={s.title}>My orders</Text>
+      <Text style={s.title}>My rides</Text>
       {orders === null ? (
         <ActivityIndicator color={colors.orange} style={{ marginTop: 60 }} />
       ) : (
@@ -42,11 +42,11 @@ export default function OrdersScreen({ navigation }) {
           refreshing={false}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <EmptyState icon="receipt-outline" title="No orders yet" text="When you place an order it will appear here." />
+            <EmptyState icon="bicycle-outline" title="No rides yet" text="Request a moto and it will appear here." />
           }
           renderItem={({ item }) => {
             const st = STATUS[item.status] || STATUS.new;
-            const summary = (item.items || []).map((i) => `${i.qty}× ${i.name}`).join(', ');
+            const summary = `${item.kind === 'parcel' ? 'Parcel' : 'Ride'} to ${item.dest_text}`;
             return (
               <TouchableOpacity
                 style={s.card}
@@ -59,11 +59,11 @@ export default function OrdersScreen({ navigation }) {
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={s.shop} numberOfLines={1}>
-                      {item.shop_name}
+                      {item.kind === 'parcel' ? 'Parcel' : 'Moto ride'}
                     </Text>
                     <Text style={s.date}>{formatDate(item.created_at)}</Text>
                   </View>
-                  <Text style={s.total}>{money(item.total)}</Text>
+                  <Text style={s.total}>{money(item.price)}</Text>
                 </View>
                 {summary ? (
                   <Text style={s.summary} numberOfLines={1}>

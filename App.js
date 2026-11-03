@@ -8,13 +8,10 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AuthProvider, useAuth } from './src/AuthContext';
-import { CartProvider, useCart } from './src/CartContext';
 import { colors } from './src/theme';
 
 import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen from './src/screens/HomeScreen';
-import ShopScreen from './src/screens/ShopScreen';
-import CheckoutScreen from './src/screens/CheckoutScreen';
 import OrdersScreen from './src/screens/OrdersScreen';
 import OrderDetailScreen from './src/screens/OrderDetailScreen';
 import RiderScreen from './src/screens/RiderScreen';
@@ -37,7 +34,6 @@ const Tab = createBottomTabNavigator();
 
 function Tabs() {
   const { isStaff } = useAuth();
-  const { count } = useCart();
   const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
@@ -58,7 +54,7 @@ function Tabs() {
         tabBarIcon: ({ color, size, focused }) => {
           const icons = {
             Home: ['home', 'home-outline'],
-            Orders: ['receipt', 'receipt-outline'],
+            Orders: ['time', 'time-outline'],
             Deliveries: ['bicycle', 'bicycle-outline'],
             Profile: ['person', 'person-outline'],
           };
@@ -67,8 +63,8 @@ function Tabs() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} options={{ tabBarBadge: count > 0 ? count : undefined }} />
-      <Tab.Screen name="Orders" component={OrdersScreen} />
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Orders" component={OrdersScreen} options={{ title: 'My rides' }} />
       {isStaff ? <Tab.Screen name="Deliveries" component={RiderScreen} /> : null}
       <Tab.Screen name="Profile" component={ProfileScreen} />
     </Tab.Navigator>
@@ -111,9 +107,7 @@ function Root() {
       ) : (
         <>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-          <Stack.Screen name="Shop" component={ShopScreen} options={({ route }) => ({ title: route.params.shop.name })} />
-          <Stack.Screen name="Checkout" component={CheckoutScreen} options={{ title: 'Checkout' }} />
-          <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Order details' }} />
+          <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Ride details' }} />
         </>
       )}
     </Stack.Navigator>
@@ -124,12 +118,12 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <CartProvider>
+        
           <NavigationContainer theme={navTheme}>
             <StatusBar style="light" />
             <Root />
           </NavigationContainer>
-        </CartProvider>
+        
       </AuthProvider>
     </SafeAreaProvider>
   );

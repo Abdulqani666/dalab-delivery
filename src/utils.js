@@ -35,10 +35,10 @@ export function toShop(row) {
 export const money = (n) => `${CURRENCY}${Number(n || 0).toFixed(2)}`;
 
 export const STATUS = {
-  new: { label: 'Waiting for a rider', short: 'New', step: 0, icon: 'time', color: colors.orange, bg: colors.orangeSoft },
-  accepted: { label: 'Rider is heading to the shop', short: 'Accepted', step: 1, icon: 'storefront', color: colors.info, bg: colors.infoSoft },
-  picked_up: { label: 'On the way to you', short: 'On the way', step: 2, icon: 'bicycle', color: colors.teal, bg: colors.tealSoft },
-  delivered: { label: 'Delivered', short: 'Delivered', step: 3, icon: 'checkmark-circle', color: colors.ok, bg: colors.okSoft },
+  new: { label: 'Looking for a rider', short: 'New', step: 0, icon: 'time', color: colors.orange, bg: colors.orangeSoft },
+  accepted: { label: 'Rider is coming to you', short: 'Accepted', step: 1, icon: 'bicycle', color: colors.info, bg: colors.infoSoft },
+  ontrip: { label: 'On the way', short: 'On trip', step: 2, icon: 'navigate', color: colors.teal, bg: colors.tealSoft },
+  completed: { label: 'Completed', short: 'Done', step: 3, icon: 'checkmark-circle', color: colors.ok, bg: colors.okSoft },
   cancelled: { label: 'Cancelled', short: 'Cancelled', step: -1, icon: 'close-circle', color: colors.danger, bg: colors.dangerSoft },
 };
 
