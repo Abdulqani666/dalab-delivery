@@ -14,6 +14,7 @@ import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen from './src/screens/HomeScreen';
 import OrdersScreen from './src/screens/OrdersScreen';
 import OrderDetailScreen from './src/screens/OrderDetailScreen';
+import WalletScreen from './src/screens/WalletScreen';
 import RiderScreen from './src/screens/RiderScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 
@@ -105,7 +106,8 @@ function Root() {
       ) : (
         <>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-          <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: t('rideDetails') }} />
+          <Stack.Screen name="Wallet" component={WalletScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: t('rideDetails') }} />
         </>
       )}
     </Stack.Navigator>

@@ -7,6 +7,7 @@ import { useLive } from '../useLive';
 import { radius, type } from '../theme';
 import { Button, Card, EmptyState, Avatar } from '../ui';
 import { money, statusInfo, formatDate } from '../utils';
+import MapBox from '../MapBox';
 
 const STEPS = [
   { label: 'stepRequested', icon: 'megaphone' },
@@ -67,9 +68,21 @@ export default function OrderDetailScreen({ route }) {
         </View>
         <Text style={[s.heroTitle, { color: st.color }]}>{st.label}</Text>
         <Text style={s.heroSub}>
-          {order.kind === 'parcel' ? t('parcel') : t('ride')} · {formatDate(order.created_at, t)}
+          {order.kind === 'parcel' ? t('parcel') : order.vehicle === 'car' ? t('car') : t('moto')} · {formatDate(order.created_at, t)}
         </Text>
       </View>
+
+      {!cancelled && order.pickup ? (
+        <MapBox
+          height={210}
+          points={[
+            { lat: order.pickup.latitude, lng: order.pickup.longitude, color: '#2bb5a0', label: t('pickupLocation') },
+            ...(order.rider_location && order.status !== 'completed'
+              ? [{ lat: order.rider_location.latitude, lng: order.rider_location.longitude, color: '#f7941d', label: t('yourRider') }]
+              : []),
+          ]}
+        />
+      ) : null}
 
       {/* Timeline */}
       {!cancelled && (
@@ -100,7 +113,7 @@ export default function OrderDetailScreen({ route }) {
             <Avatar name={order.rider_name} size={48} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={s.riderName}>{order.rider_name}</Text>
-              <Text style={s.riderSub}>{t('motoRider')}</Text>
+              <Text style={s.riderSub}>{order.vehicle === 'car' ? t('carDriver') : t('motoRider')}</Text>
             </View>
             {order.rider_phone && order.status !== 'completed' ? (
               <Button title={t('call')} icon="call" small onPress={() => Linking.openURL(`tel:${order.rider_phone}`)} />

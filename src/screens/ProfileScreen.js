@@ -3,12 +3,14 @@ import { View, Text, StyleSheet, Alert, TouchableOpacity, ScrollView, Switch, Li
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../AuthContext';
 import { useSettings } from '../settings';
-import { Button, Card, MenuRow, Pill, Shell } from '../ui';
+import * as ImagePicker from 'expo-image-picker';
+import { supabase } from '../supabase';
+import { Avatar, Button, Card, MenuRow, Pill, Shell } from '../ui';
 import { radius, type } from '../theme';
 import { APP_NAME, SUPPORT_WHATSAPP } from '../config';
 
 export default function ProfileScreen({ navigation }) {
-  const { profile, signOut, isStaff } = useAuth();
+  const { profile, signOut, isStaff, user, refreshProfile } = useAuth();
   const { colors, t, lang, setLang, mode, setMode } = useSettings();
   const s = useMemo(() => makeStyles(colors), [colors]);
   const role = profile?.role || 'customer';
@@ -21,6 +23,23 @@ export default function ProfileScreen({ navigation }) {
       { text: t('logOut'), style: 'destructive', onPress: signOut },
     ]);
 
+  const changePhoto = async () => {
+    try {
+      const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 0.5 });
+      if (r.canceled || !r.assets?.[0]) return;
+      const buf = await (await fetch(r.assets[0].uri)).arrayBuffer();
+      const path = `${user.id}/avatar-${Date.now()}.jpg`;
+      const up = await supabase.storage.from('avatars').upload(path, buf, { contentType: 'image/jpeg', upsert: true });
+      if (up.error) throw up.error;
+      const url = supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl;
+      const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', user.id);
+      if (error) throw error;
+      refreshProfile();
+    } catch (e) {
+      Alert.alert(t('changePhoto'), t('photoFail'));
+    }
+  };
+
   const help = () => {
     if (SUPPORT_WHATSAPP) Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}`);
     else Alert.alert(t('helpSupport'), t('helpMsg'));
@@ -28,9 +47,12 @@ export default function ProfileScreen({ navigation }) {
 
   const header = (
     <View style={s.hero}>
-      <View style={s.avatar}>
-        <Text style={s.avatarText}>{letter}</Text>
-      </View>
+      <TouchableOpacity onPress={changePhoto} activeOpacity={0.85}>
+        <Avatar name={profile?.name || ''} size={84} uri={profile?.avatar_url} />
+        <View style={s.cam}>
+          <Ionicons name="camera" size={14} color={colors.onAccent} />
+        </View>
+      </TouchableOpacity>
       <Text style={s.name}>{profile?.name || t('yourAccount')}</Text>
       <Text style={s.phone}>{profile?.phone ? `+${profile.phone}` : ''}</Text>
       {role !== 'customer' ? (
@@ -45,6 +67,7 @@ export default function ProfileScreen({ navigation }) {
         <Card style={{ paddingVertical: 2 }}>
           <MenuRow icon="time" label={t('myRides')} onPress={() => navigation.navigate('Orders')} />
           {isStaff ? <MenuRow icon="cube" label={t('rides')} onPress={() => navigation.navigate('Deliveries')} /> : null}
+          <MenuRow icon="wallet" label={t('wallet')} onPress={() => navigation.navigate('Wallet')} />
           <MenuRow icon="person" label={t('accountType')} value={roleLabel} />
           <MenuRow icon="cash" label={t('payment')} value={t('cashOnly')} last />
         </Card>
@@ -76,13 +99,13 @@ export default function ProfileScreen({ navigation }) {
             }
           />
           <MenuRow icon="help-circle" label={t('helpSupport')} onPress={help} />
-          <MenuRow icon="information-circle" label={t('aboutApp')} onPress={() => Alert.alert(APP_NAME, `${t('aboutMsg')}\n\n${t('version')} 1.0.0`)} last />
+          <MenuRow icon="information-circle" label={t('aboutApp')} onPress={() => Alert.alert(APP_NAME, `${t('aboutMsg')}\n\n${t('version')} 1.1.0`)} last />
         </Card>
 
         <Button title={t('logOut')} icon="log-out-outline" variant="secondary" onPress={confirmLogout} style={{ borderColor: colors.orange }} />
 
         <Text style={s.version}>
-          {APP_NAME} · {t('version')} 1.0.0
+          {APP_NAME} · {t('version')} 1.1.0
         </Text>
       </ScrollView>
     </Shell>
@@ -94,6 +117,7 @@ const makeStyles = (colors) =>
     hero: { alignItems: 'center', paddingTop: 4 },
     avatar: { width: 84, height: 84, borderRadius: 42, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' },
     avatarText: { color: colors.onAccent, fontSize: 36, fontWeight: '800' },
+    cam: { position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.header },
     name: { ...type.h1, color: colors.headerText, marginTop: 12 },
     phone: { color: colors.headerMuted, marginTop: 3, fontSize: 15 },
     sep: { borderBottomWidth: 1, borderBottomColor: colors.border },

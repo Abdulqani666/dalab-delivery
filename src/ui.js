@@ -6,6 +6,7 @@ import {
   View,
   StyleSheet,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -170,7 +171,7 @@ export function EmptyState({ icon = 'file-tray-outline', title, text, children }
 }
 
 // ---------- Round avatar with initials ----------
-export function Avatar({ name = '', size = 56 }) {
+export function Avatar({ name = '', size = 56, uri }) {
   const { colors, s } = useS();
   const initials = name
     .trim()
@@ -178,6 +179,7 @@ export function Avatar({ name = '', size = 56 }) {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() || '')
     .join('');
+  if (uri) return <Image source={{ uri }} style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: colors.surface2 }} />;
   return (
     <View style={[s.avatar, { width: size, height: size, borderRadius: size / 2 }]}>
       <Text style={[s.avatarText, { fontSize: size * 0.38 }]}>{initials || '?'}</Text>

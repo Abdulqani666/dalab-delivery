@@ -9,6 +9,7 @@ import { useSettings } from '../settings';
 import { radius, type } from '../theme';
 import { Button, Card, Shell } from '../ui';
 import { money, firstName, statusInfo } from '../utils';
+import MapBox from '../MapBox';
 
 const STEP = 0.25;
 
@@ -23,6 +24,9 @@ export default function HomeScreen({ navigation }) {
   const [dest, setDest] = useState('');
   const [note, setNote] = useState('');
   const [price, setPrice] = useState(1);
+  const [vehicle, setVehicle] = useState('moto');
+  const [payment, setPayment] = useState('cash');
+  const pickVehicle = (v) => { setVehicle(v); setPrice(v === 'car' ? 2 : 1); };
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(null);
 
@@ -79,11 +83,16 @@ export default function HomeScreen({ navigation }) {
           note: note.trim(),
           price,
           payment: 'cash',
+          vehicle: kind === 'parcel' ? 'moto' : vehicle,
           status: 'new',
         })
         .select('id')
         .single();
       if (error) throw error;
+      if (payment === 'wallet') {
+        const { error: pe } = await supabase.rpc('pay_ride_wallet', { p_ride: data.id });
+        if (pe) Alert.alert(t('wallet'), t('notEnough'));
+      }
       setDest('');
       setNote('');
       navigation.navigate('OrderDetail', { orderId: data.id });
@@ -162,6 +171,8 @@ export default function HomeScreen({ navigation }) {
             </TouchableOpacity>
           ) : null}
 
+          {pin ? <MapBox height={150} points={[{ lat: pin.latitude, lng: pin.longitude, color: '#2bb5a0', label: t('myLocation') }]} /> : null}
+
           <Card style={{ paddingVertical: 4 }}>
             {inputRow({
               icon: locState === 'ok' ? 'location' : 'location-outline',
@@ -197,7 +208,17 @@ export default function HomeScreen({ navigation }) {
           </Card>
 
           <Card>
-            <Text style={s.label}>{t('yourPrice')}</Text>
+            {kind === 'passenger' ? (
+              <View style={s.segRow}>
+                {[['moto', 'bicycle', t('moto')], ['car', 'car', t('car')]].map(([k, ic, lb]) => (
+                  <TouchableOpacity key={k} style={[s.segItem, vehicle === k && s.segItemOn]} onPress={() => pickVehicle(k)} activeOpacity={0.85}>
+                    <Ionicons name={ic} size={20} color={vehicle === k ? colors.onAccent : colors.muted} />
+                    <Text style={[s.segLabel, vehicle === k && { color: colors.onAccent }]}>{lb}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : null}
+            <Text style={[s.label, kind === 'passenger' && { marginTop: 14 }]}>{t('yourPrice')}</Text>
             <View style={s.priceRow}>
               <TouchableOpacity style={s.pBtn} onPress={() => setPrice((p) => Math.max(STEP, p - STEP))} hitSlop={8}>
                 <Ionicons name="remove" size={24} color={colors.text} />
@@ -208,6 +229,14 @@ export default function HomeScreen({ navigation }) {
               </TouchableOpacity>
             </View>
             <Text style={s.hint}>{t('priceHint')}</Text>
+            <View style={[s.segRow, { marginTop: 14 }]}>
+              {[['cash', 'cash', t('cash')], ['wallet', 'wallet', t('walletPay')]].map(([k, ic, lb]) => (
+                <TouchableOpacity key={k} style={[s.segItem, payment === k && s.segItemOn]} onPress={() => setPayment(k)} activeOpacity={0.85}>
+                  <Ionicons name={ic} size={18} color={payment === k ? colors.onAccent : colors.muted} />
+                  <Text style={[s.segLabel, payment === k && { color: colors.onAccent }]}>{lb}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </Card>
 
           <Button title={t('requestMoto')} icon="arrow-forward" onPress={request} loading={busy} />
@@ -247,6 +276,10 @@ const makeStyles = (colors) =>
     gps: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 10, paddingLeft: 52, borderBottomWidth: 1, borderBottomColor: colors.border },
     gpsText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
     label: { ...type.label, color: colors.muted },
+    segRow: { flexDirection: 'row', backgroundColor: colors.surface2, borderRadius: radius.md, padding: 4, gap: 4 },
+    segItem: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 11, borderRadius: radius.sm },
+    segItemOn: { backgroundColor: colors.orange },
+    segLabel: { color: colors.muted, fontWeight: '700', fontSize: 15 },
     priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
     pBtn: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
     price: { color: colors.orangeText, fontSize: 34, fontWeight: '800' },

@@ -72,9 +72,15 @@ export function AuthProvider({ children }) {
   const user = session?.user || null;
   const loading = booting;
   const isStaff = profile?.role === 'rider' || profile?.role === 'admin';
+  const isAdmin = profile?.role === 'admin';
+  const refreshProfile = async () => {
+    if (!uid) return;
+    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle();
+    if (data) setProfile(data);
+  };
 
   return (
-    <AuthContext.Provider value={{ user, profile, loading, isStaff, signUp, signIn, signOut }}>
+    <AuthContext.Provider value={{ user, profile, loading, isStaff, isAdmin, refreshProfile, signUp, signIn, signOut }}>
       {children}
     </AuthContext.Provider>
   );

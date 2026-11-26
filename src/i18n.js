@@ -1,6 +1,12 @@
 // All words shown in the app, in English (en) and Somali (so).
 // Use {name} style placeholders; t('key', { name: 'Ali' }).
 const en = {
+  car: 'Car', moto: 'Moto', carDriver: 'Car driver', vehicle: 'Vehicle',
+  wallet: 'Wallet', balance: 'Balance', topUp: 'Top up', topUpMsg: 'Send a top-up request. The admin adds the money to your wallet after you pay.',
+  amount: 'Amount', requestTopUp: 'Request top-up', topUpSent: 'Request sent. Wait for the admin to approve it.',
+  payWith: 'Pay with', cash: 'Cash', walletPay: 'Wallet', notEnough: 'Not enough money in your wallet. Top up first or pay cash.',
+  pending: 'Pending', approved: 'Approved', requests: 'Top-up requests', approve: 'Approve', noRequests: 'No requests',
+  changePhoto: 'Change photo', photoFail: 'Could not upload the photo. Try again.', menu: 'Menu',
   // general
   cancel: 'Cancel',
   tryAgain: 'Check your internet connection and try again.',
@@ -166,6 +172,12 @@ const en = {
 };
 
 const so = {
+  car: 'Baabuur', moto: 'Moto', carDriver: 'Darawal baabuur', vehicle: 'Gaadhi',
+  wallet: 'Jeebka', balance: 'Haraaga', topUp: 'Ku shub lacag', topUpMsg: 'Dir codsi lacag-shubid. Maamuuhu wuxuu lacagta kuugu daraa jeebkaaga marka aad bixiso.',
+  amount: 'Qadarka', requestTopUp: 'Codso lacag-shubid', topUpSent: 'Codsiga waa la diray. Sug in maamuuhu oggolaado.',
+  payWith: 'Ku bixi', cash: 'Lacag caddaan', walletPay: 'Jeebka', notEnough: 'Jeebkaaga lacag ku filan ma jirto. Marka hore lacag ku shub ama caddaan bixi.',
+  pending: 'Sugaya', approved: 'La ogolaaday', requests: 'Codsiyada lacag-shubidda', approve: 'Oggolow', noRequests: 'Codsi ma jiro',
+  changePhoto: 'Beddel sawirka', photoFail: 'Sawirka lama soo geliyey. Isku day mar kale.', menu: 'Menu',
   cancel: 'Jooji',
   tryAgain: 'Hubi internetkaaga oo isku day mar kale.',
   home: 'Hoyga',
