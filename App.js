@@ -31,7 +31,7 @@ function Splash() {
         <Text style={{ color: '#10223f', fontSize: 32, fontWeight: '800', marginTop: 16 }}>Dalab Delivery</Text>
         <Text style={{ color: '#10223f', fontSize: 16, marginTop: 6 }}>Fast. Reliable. On time.</Text>
       </View>
-      <Image source={require('./assets/splash-rider.png')} resizeMode="cover" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '52%', width: '100%' }} />
+      <Image source={require('./assets/splash-rider.jpg')} resizeMode="cover" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '62%', width: '100%' }} />
       <View style={{ position: 'absolute', bottom: 40, left: 60, right: 60, alignItems: 'center' }}>
         <View style={{ height: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.5)' }}>
           <View style={{ height: 4, width: '45%', borderRadius: 2, backgroundColor: '#f7941d' }} />
