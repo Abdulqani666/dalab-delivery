@@ -1,13 +1,12 @@
 import React, { useMemo, useCallback, useEffect, useRef, useState } from 'react';
 import { useSettings } from '../settings';
 import { View, Text, StyleSheet, FlatList, Alert, Linking, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { supabase } from '../supabase';
 import { useLive } from '../useLive';
 import { useAuth } from '../AuthContext';
-import { Button, Card, EmptyState, Pill } from '../ui';
+import { Button, Card, Chip, EmptyState, Pill, Shell } from '../ui';
 import { radius, type } from '../theme';
 import { money, statusInfo, formatDate } from '../utils';
 
@@ -17,6 +16,7 @@ export default function RiderScreen() {
   const { user } = useAuth();
   const [orders, setOrders] = useState(null);
   const watchRef = useRef(null);
+  const [filter, setFilter] = useState('all');
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
@@ -95,35 +95,31 @@ export default function RiderScreen() {
   const available = (orders || []).filter((o) => o.status === 'new').length;
   const mine = (orders || []).filter((o) => o.rider_id === user.id).length;
 
+  const shown = (orders || []).filter((o) => filter === 'all' || (filter === 'new' && o.status === 'new') || (filter === 'mine' && o.rider_id === user.id));
+
   const header = (
-    <View style={{ gap: 14, marginBottom: 4 }}>
+    <View>
       <Text style={s.title}>{t('rides')}</Text>
-      <View style={s.stats}>
-        <View style={[s.stat, { backgroundColor: colors.orangeSoft }]}>
-          <Text style={[s.statNum, { color: colors.orange }]}>{available}</Text>
-          <Text style={s.statLabel}>{t('newRequests')}</Text>
-        </View>
-        <View style={[s.stat, { backgroundColor: colors.tealSoft }]}>
-          <Text style={[s.statNum, { color: colors.teal }]}>{mine}</Text>
-          <Text style={s.statLabel}>{t('myActive')}</Text>
-        </View>
+      <View style={s.chips}>
+        <Chip label={t('all')} count={(orders || []).length} on={filter === 'all'} onPress={() => setFilter('all')} />
+        <Chip label={t('newF')} count={available} on={filter === 'new'} onPress={() => setFilter('new')} />
+        <Chip label={t('mineF')} count={mine} on={filter === 'mine'} onPress={() => setFilter('mine')} />
       </View>
     </View>
   );
 
   return (
-    <SafeAreaView style={s.safe} edges={['top']}>
+    <Shell header={header}>
       {orders === null ? (
         <ActivityIndicator color={colors.orange} style={{ marginTop: 60 }} />
       ) : (
         <FlatList
-          data={orders}
+          data={shown}
           keyExtractor={(i) => i.id}
           contentContainerStyle={{ padding: 16, gap: 12 }}
           onRefresh={load}
           refreshing={false}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={header}
           ListEmptyComponent={
             <EmptyState icon="bicycle-outline" title={t('noRequests')} text={t('noRequestsText')} />
           }
@@ -203,13 +199,13 @@ export default function RiderScreen() {
           }}
         />
       )}
-    </SafeAreaView>
+    </Shell>
   );
 }
 
 const makeStyles = (colors) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  title: { ...type.title, color: colors.text },
+    title: { ...type.title, color: colors.headerText },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
   stats: { flexDirection: 'row', gap: 12 },
   stat: { flex: 1, borderRadius: radius.lg, padding: 14 },
   statNum: { fontSize: 28, fontWeight: '800' },
@@ -232,7 +228,7 @@ const makeStyles = (colors) => StyleSheet.create({
     borderTopColor: colors.border,
   },
   cashLabel: { color: colors.text, fontWeight: '700', fontSize: 15 },
-  cashValue: { color: colors.orange, fontWeight: '800', fontSize: 22 },
+  cashValue: { color: colors.orangeText, fontWeight: '800', fontSize: 22 },
   breakdown: { color: colors.muted, fontSize: 12, marginTop: 2 },
   actions: { flexDirection: 'row', gap: 10, marginTop: 14 },
 });

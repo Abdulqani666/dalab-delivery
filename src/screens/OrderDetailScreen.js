@@ -125,7 +125,7 @@ export default function OrderDetailScreen({ route }) {
         <View style={s.divider} />
         <View style={s.rowLine}>
           <Text style={[s.total, { flex: 1 }]}>{t('priceCash')}</Text>
-          <Text style={[s.total, { color: colors.orange }]}>{money(order.price)}</Text>
+          <Text style={[s.total, { color: colors.orangeText }]}>{money(order.price)}</Text>
         </View>
         {order.note ? (
           <View style={s.noteBox}>
@@ -169,7 +169,7 @@ const makeStyles = (colors) => StyleSheet.create({
 
   place: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   rowLine: { flexDirection: 'row', alignItems: 'center', paddingVertical: 4 },
-  qty: { color: colors.orange, fontWeight: '800', width: 34, fontSize: 15 },
+  qty: { color: colors.orangeText, fontWeight: '800', width: 34, fontSize: 15 },
   t: { color: colors.text, fontSize: 15 },
   total: { color: colors.text, fontWeight: '800', fontSize: 17 },
   divider: { height: 1, backgroundColor: colors.border, marginVertical: 10 },

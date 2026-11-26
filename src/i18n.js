@@ -142,6 +142,27 @@ const en = {
   logOutMsg: 'You can log back in with your phone number and password.',
   stay: 'Stay',
   version: 'version',
+
+  // redesign
+  all: 'All',
+  ongoing: 'Ongoing',
+  completedF: 'Completed',
+  cancelledF: 'Cancelled',
+  newF: 'New',
+  mineF: 'Mine',
+  tileRide: 'Get a ride',
+  tileParcel: 'Send a package',
+  pickupLocation: 'Pickup location',
+  bannerTitle: 'Fast rides, anytime',
+  bannerSub: 'Dalab Delivery',
+  helpSupport: 'Help & Support',
+  aboutApp: 'About app',
+  aboutMsg: 'Dalab Delivery — fast moto rides and parcels.',
+  helpMsg: 'Contact Dalab Delivery support.',
+  darkMode: 'Dark mode',
+  logInSub: 'Welcome back',
+  noMatch: 'Nothing here',
+  noMatchText: 'No rides in this list.',
 };
 
 const so = {
@@ -279,6 +300,26 @@ const so = {
   logOutMsg: 'Waxaad dib u geli kartaa lambarkaaga taleefanka iyo erayga sirta ah.',
   stay: 'Joog',
   version: 'nooca',
+
+  all: 'Dhammaan',
+  ongoing: 'Socda',
+  completedF: 'La dhammeeyay',
+  cancelledF: 'La joojiyay',
+  newF: 'Cusub',
+  mineF: 'Kuwayga',
+  tileRide: 'Hel safar',
+  tileParcel: 'Dir xirmo',
+  pickupLocation: 'Meesha lagaa qaadayo',
+  bannerTitle: 'Safar degdeg ah, mar kasta',
+  bannerSub: 'Dalab Delivery',
+  helpSupport: 'Caawimaad & Taageero',
+  aboutApp: 'Ku saabsan app-ka',
+  aboutMsg: 'Dalab Delivery — safarro mooto iyo xirmooyin degdeg ah.',
+  helpMsg: 'La xiriir taageerada Dalab Delivery.',
+  darkMode: 'Habka mugdiga',
+  logInSub: 'Ku soo dhawoow',
+  noMatch: 'Waxba ma jiraan',
+  noMatchText: 'Safaro liiskan ku jira ma jiraan.',
 };
 
 const dict = { en, so };

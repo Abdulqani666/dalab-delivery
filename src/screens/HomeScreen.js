@@ -1,20 +1,15 @@
-import React, { useMemo, useCallback, useEffect, useState } from 'react';
-import { useSettings } from '../settings';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, KeyboardAvoidingView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { supabase } from '../supabase';
 import { useLive } from '../useLive';
 import { useAuth } from '../AuthContext';
+import { useSettings } from '../settings';
 import { radius, type } from '../theme';
-import { Button, Card, Field, Pill } from '../ui';
+import { Button, Card, Shell } from '../ui';
 import { money, firstName, statusInfo } from '../utils';
 
-const KINDS = [
-  { key: 'passenger', label: 'ride', icon: 'person' },
-  { key: 'parcel', label: 'parcel', icon: 'cube' },
-];
 const STEP = 0.25;
 
 export default function HomeScreen({ navigation }) {
@@ -68,8 +63,7 @@ export default function HomeScreen({ navigation }) {
 
   const request = async () => {
     if (dest.trim().length < 2) return Alert.alert(t('whereAlertTitle'), t('whereAlertMsg'));
-    if (!pin && pickupText.trim().length < 2)
-      return Alert.alert(t('pickup'), t('pickupAlertMsg'));
+    if (!pin && pickupText.trim().length < 2) return Alert.alert(t('pickup'), t('pickupAlertMsg'));
     setBusy(true);
     try {
       const { data, error } = await supabase
@@ -101,21 +95,60 @@ export default function HomeScreen({ navigation }) {
   };
 
   const st = active ? statusInfo(active.status, colors, t) : null;
+  const name = firstName(profile?.name);
+
+  const Tile = ({ k, icon, title, sub }) => {
+    const on = kind === k;
+    return (
+      <TouchableOpacity style={[s.tile, on && s.tileOn]} onPress={() => setKind(k)} activeOpacity={0.9}>
+        <Ionicons name={icon} size={34} color={on ? colors.onAccent : colors.info} />
+        <Text style={[s.tileTitle, on && { color: colors.onAccent }]}>{title}</Text>
+        <Text style={[s.tileSub, on && { color: 'rgba(27,18,4,0.75)' }]}>{sub}</Text>
+      </TouchableOpacity>
+    );
+  };
+
+  const header = (
+    <View>
+      <View style={s.top}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.hello}>{name ? t('hello', { name }) : t('welcome')}</Text>
+          <Text style={s.sub}>{t('whereTo')}</Text>
+        </View>
+        <View style={s.badge}>
+          <Ionicons name="bicycle" size={22} color={colors.onAccent} />
+        </View>
+      </View>
+      <View style={s.tiles}>
+        <Tile k="passenger" icon="bicycle" title={t('ride')} sub={t('tileRide')} />
+        <Tile k="parcel" icon="cube" title={t('parcel')} sub={t('tileParcel')} />
+      </View>
+    </View>
+  );
+
+  const inputRow = ({ icon, iconColor, label, value, onChange, placeholder, last }) => (
+    <View style={[s.row, !last && s.rowSep]}>
+      <View style={[s.rowIcon, { backgroundColor: colors.surface2 }]}>
+        <Ionicons name={icon} size={20} color={iconColor} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.rowLabel}>{label}</Text>
+        <TextInput
+          style={s.rowInput}
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          placeholderTextColor={colors.muted}
+          selectionColor={colors.orange}
+        />
+      </View>
+    </View>
+  );
 
   return (
-    <SafeAreaView style={s.safe} edges={['top']}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-          <View style={s.top}>
-            <View>
-              <Text style={s.hello}>{firstName(profile?.name) ? t('hello', { name: firstName(profile.name) }) : t('welcome')}</Text>
-              <Text style={s.sub}>{t('whereTo')}</Text>
-            </View>
-            <View style={s.badge}>
-              <Ionicons name="bicycle" size={22} color={colors.onAccent} />
-            </View>
-          </View>
-
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.header }} behavior="padding">
+      <Shell header={header}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 30, gap: 14 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           {active && st ? (
             <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('OrderDetail', { orderId: active.id })}>
               <View style={[s.active, { backgroundColor: st.bg, borderColor: st.color }]}>
@@ -129,52 +162,38 @@ export default function HomeScreen({ navigation }) {
             </TouchableOpacity>
           ) : null}
 
-          <View style={s.kinds}>
-            {KINDS.map((k) => {
-              const on = kind === k.key;
-              return (
-                <TouchableOpacity key={k.key} style={[s.kind, on && s.kindOn]} onPress={() => setKind(k.key)} activeOpacity={0.85}>
-                  <Ionicons name={k.icon} size={20} color={on ? colors.onAccent : colors.muted} />
-                  <Text style={[s.kindText, on && { color: colors.onAccent }]}>{t(k.label)}</Text>
-                </TouchableOpacity>
-              );
+          <Card style={{ paddingVertical: 4 }}>
+            {inputRow({
+              icon: locState === 'ok' ? 'location' : 'location-outline',
+              iconColor: colors.orangeText,
+              label: t('pickupLocation'),
+              value: pickupText,
+              onChange: setPickupText,
+              placeholder: locState === 'ok' ? t('myLocation') : locState === 'loading' ? t('findingLocation') : t('landmark'),
             })}
-          </View>
-
-          <Card>
-            <Text style={s.label}>{t('pickup')}</Text>
-            <View style={s.locRow}>
-              <Ionicons name={locState === 'ok' ? 'location' : 'location-outline'} size={22} color={locState === 'ok' ? colors.ok : colors.muted} />
-              <Text style={s.locText}>
-                {locState === 'ok' ? t('myLocation') : locState === 'loading' ? t('findingLocation') : t('locationOff')}
+            <TouchableOpacity onPress={locate} style={s.gps} hitSlop={6}>
+              <Ionicons name="locate" size={15} color={locState === 'ok' ? colors.ok : colors.muted} />
+              <Text style={[s.gpsText, locState === 'ok' && { color: colors.ok }]}>
+                {locState === 'ok' ? `${t('myLocation')} · ${t('update')}` : locState === 'loading' ? t('findingLocation') : `${t('locationOff')} · ${t('turnOn')}`}
               </Text>
-              <TouchableOpacity onPress={locate} hitSlop={8}>
-                <Text style={s.link}>{locState === 'ok' ? t('update') : t('turnOn')}</Text>
-              </TouchableOpacity>
-            </View>
-            <Field
-              icon="flag-outline"
-              placeholder={t('landmark')}
-              value={pickupText}
-              onChangeText={setPickupText}
-              style={{ marginTop: 10 }}
-            />
-
-            <Text style={[s.label, { marginTop: 18 }]}>{t('destination')}</Text>
-            <Field
-              icon="navigate-outline"
-              placeholder={kind === 'parcel' ? t('whereParcel') : t('whereGoing')}
-              value={dest}
-              onChangeText={setDest}
-              style={{ marginTop: 8 }}
-            />
-            <Field
-              icon="create-outline"
-              placeholder={kind === 'parcel' ? t('noteParcel') : t('noteRider')}
-              value={note}
-              onChangeText={setNote}
-              style={{ marginTop: 10 }}
-            />
+            </TouchableOpacity>
+            {inputRow({
+              icon: 'flag',
+              iconColor: colors.info,
+              label: t('destination'),
+              value: dest,
+              onChange: setDest,
+              placeholder: kind === 'parcel' ? t('whereParcel') : t('whereGoing'),
+            })}
+            {inputRow({
+              icon: 'create-outline',
+              iconColor: colors.muted,
+              label: kind === 'parcel' ? t('parcel') : t('ride'),
+              value: note,
+              onChange: setNote,
+              placeholder: kind === 'parcel' ? t('noteParcel') : t('noteRider'),
+              last: true,
+            })}
           </Card>
 
           <Card>
@@ -191,35 +210,48 @@ export default function HomeScreen({ navigation }) {
             <Text style={s.hint}>{t('priceHint')}</Text>
           </Card>
 
-          <Button title={t('requestMoto')} icon="bicycle" onPress={request} loading={busy} />
+          <Button title={t('requestMoto')} icon="arrow-forward" onPress={request} loading={busy} />
+
+          <View style={s.banner}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.bannerTitle}>{t('bannerTitle')}</Text>
+              <Text style={s.bannerSub}>{t('bannerSub')}</Text>
+            </View>
+            <Ionicons name="flash" size={46} color={colors.orange} />
+          </View>
         </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+      </Shell>
+    </KeyboardAvoidingView>
   );
 }
 
-const makeStyles = (colors) => StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  hello: { ...type.title, color: colors.text },
-  sub: { color: colors.muted, marginTop: 2, fontSize: 15 },
-  badge: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' },
-  active: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1, padding: 14 },
-  activeTitle: { fontWeight: '800', fontSize: 16 },
-  activeSub: { color: colors.muted, marginTop: 2, fontSize: 14 },
-  kinds: { flexDirection: 'row', gap: 12 },
-  kind: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14,
-    borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
-  },
-  kindOn: { backgroundColor: colors.orange, borderColor: colors.orange },
-  kindText: { color: colors.muted, fontWeight: '800', fontSize: 16 },
-  label: { ...type.label, color: colors.muted },
-  locRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 10 },
-  locText: { color: colors.text, fontSize: 15, flex: 1 },
-  link: { color: colors.orange, fontWeight: '700' },
-  priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
-  pBtn: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
-  price: { color: colors.orange, fontSize: 34, fontWeight: '800' },
-  hint: { color: colors.muted, fontSize: 13, marginTop: 12, textAlign: 'center' },
-});
+const makeStyles = (colors) =>
+  StyleSheet.create({
+    top: { flexDirection: 'row', alignItems: 'center' },
+    hello: { ...type.title, color: colors.headerText },
+    sub: { color: colors.headerMuted, marginTop: 2, fontSize: 15 },
+    badge: { width: 46, height: 46, borderRadius: 16, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' },
+    tiles: { flexDirection: 'row', gap: 12, marginTop: 18 },
+    tile: { flex: 1, alignItems: 'center', paddingVertical: 16, borderRadius: radius.lg, backgroundColor: colors.mode === 'light' ? '#ffffff' : colors.surface },
+    tileOn: { backgroundColor: colors.orange },
+    tileTitle: { color: colors.mode === 'light' ? '#10223f' : colors.text, fontWeight: '800', fontSize: 17, marginTop: 6 },
+    tileSub: { color: colors.muted, fontSize: 12, marginTop: 2 },
+    active: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, borderWidth: 1, padding: 14 },
+    activeTitle: { fontWeight: '800', fontSize: 16 },
+    activeSub: { color: colors.muted, marginTop: 2, fontSize: 14 },
+    row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10 },
+    rowSep: { borderBottomWidth: 1, borderBottomColor: colors.border },
+    rowIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+    rowLabel: { color: colors.muted, fontSize: 12, fontWeight: '700' },
+    rowInput: { color: colors.text, fontSize: 16, paddingVertical: 2, paddingHorizontal: 0, minHeight: 28 },
+    gps: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingBottom: 10, paddingLeft: 52, borderBottomWidth: 1, borderBottomColor: colors.border },
+    gpsText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+    label: { ...type.label, color: colors.muted },
+    priceRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12 },
+    pBtn: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
+    price: { color: colors.orangeText, fontSize: 34, fontWeight: '800' },
+    hint: { color: colors.muted, fontSize: 13, marginTop: 12, textAlign: 'center' },
+    banner: { flexDirection: 'row', alignItems: 'center', backgroundColor: colors.header, borderRadius: radius.lg, padding: 18 },
+    bannerTitle: { color: '#ffffff', fontWeight: '800', fontSize: 18 },
+    bannerSub: { color: 'rgba(255,255,255,0.7)', marginTop: 3, fontSize: 13 },
+  });

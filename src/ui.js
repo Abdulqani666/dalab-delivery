@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { radius, type } from './theme';
 import { useSettings } from './settings';
 
@@ -67,6 +68,46 @@ export function Field({ icon, style, inputStyle, ...props }) {
         style={[s.input, inputStyle]}
       />
     </View>
+  );
+}
+
+// ---------- Screen with a navy header and a rounded white sheet ----------
+export function Shell({ header, children, sheetStyle, headStyle }) {
+  const { s, colors } = useS();
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.header }} edges={['top']}>
+      <View style={[s.shellHead, headStyle]}>{header}</View>
+      <View style={[s.sheet, sheetStyle]}>{children}</View>
+    </SafeAreaView>
+  );
+}
+
+// ---------- Filter chip (sits on the navy header) ----------
+export function Chip({ label, on, onPress, count }) {
+  const { s, colors } = useS();
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[s.chip, on && s.chipOn]}>
+      <Text style={[s.chipText, on && { color: colors.onAccent }]}>
+        {label}
+        {count !== undefined ? `  ${count}` : ''}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+// ---------- Row in a menu list ----------
+export function MenuRow({ icon, label, value, onPress, right, last }) {
+  const { s, colors } = useS();
+  const Wrap = onPress ? TouchableOpacity : View;
+  return (
+    <Wrap onPress={onPress} activeOpacity={0.8} style={[s.menuRow, !last && s.menuSep]}>
+      <View style={s.menuIcon}>
+        <Ionicons name={icon} size={18} color={colors.orangeText} />
+      </View>
+      <Text style={s.menuLabel}>{label}</Text>
+      {value ? <Text style={s.menuValue} numberOfLines={1}>{value}</Text> : null}
+      {right || (onPress ? <Ionicons name="chevron-forward" size={18} color={colors.muted} /> : null)}
+    </Wrap>
   );
 }
 
@@ -191,7 +232,21 @@ const makeStyles = (colors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 14,
+    ...(colors.mode === 'light'
+      ? { elevation: 2, shadowColor: '#14284b', shadowOpacity: 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } }
+      : {}),
   },
+
+  shellHead: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 22 },
+  sheet: { flex: 1, backgroundColor: colors.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
+  chip: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.headerChip },
+  chipOn: { backgroundColor: colors.orange },
+  chipText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
+  menuRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14 },
+  menuSep: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  menuIcon: { width: 36, height: 36, borderRadius: radius.sm, backgroundColor: colors.orangeSoft, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
+  menuLabel: { color: colors.text, fontSize: 16, fontWeight: '600', flex: 1 },
+  menuValue: { color: colors.muted, fontSize: 14, marginRight: 6, maxWidth: '45%' },
 
   pill: {
     flexDirection: 'row',
@@ -205,7 +260,7 @@ const makeStyles = (colors) => StyleSheet.create({
 
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionTitle: { ...type.h2, color: colors.text },
-  sectionAction: { color: colors.orange, fontWeight: '700', fontSize: 14 },
+  sectionAction: { color: colors.orangeText, fontWeight: '700', fontSize: 14 },
 
   empty: { alignItems: 'center', paddingVertical: 48, paddingHorizontal: 32 },
   emptyIcon: {
@@ -221,7 +276,7 @@ const makeStyles = (colors) => StyleSheet.create({
   emptyText: { color: colors.muted, textAlign: 'center', marginTop: 6, lineHeight: 20 },
 
   avatar: { backgroundColor: colors.orangeSoft, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: colors.orange, fontWeight: '800' },
+  avatarText: { color: colors.orangeText, fontWeight: '800' },
 
   bar: {
     position: 'absolute',

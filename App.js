@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
@@ -66,8 +66,12 @@ function Root() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.orange} size="large" />
+      <View style={{ flex: 1, backgroundColor: colors.header, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 92, height: 92, borderRadius: 28, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="bicycle" size={48} color={colors.onAccent} />
+        </View>
+        <Text style={{ color: '#ffffff', fontSize: 26, fontWeight: '800', marginTop: 16 }}>Dalab Delivery</Text>
+        <ActivityIndicator color={colors.orange} style={{ marginTop: 22 }} />
       </View>
     );
   }
@@ -75,8 +79,12 @@ function Root() {
   // Signed in but profile not created yet (sign-up in progress) -> wait.
   if (user && !profile) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}>
-        <ActivityIndicator color={colors.orange} size="large" />
+      <View style={{ flex: 1, backgroundColor: colors.header, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 92, height: 92, borderRadius: 28, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="bicycle" size={48} color={colors.onAccent} />
+        </View>
+        <Text style={{ color: '#ffffff', fontSize: 26, fontWeight: '800', marginTop: 16 }}>Dalab Delivery</Text>
+        <ActivityIndicator color={colors.orange} style={{ marginTop: 22 }} />
       </View>
     );
   }
@@ -84,8 +92,8 @@ function Root() {
   return (
     <Stack.Navigator
       screenOptions={{
-        headerStyle: { backgroundColor: colors.bg },
-        headerTintColor: colors.text,
+        headerStyle: { backgroundColor: colors.header },
+        headerTintColor: '#ffffff',
         headerShadowVisible: false,
         headerTitleStyle: { fontWeight: '800', fontSize: 18 },
         contentStyle: { backgroundColor: colors.bg },
@@ -123,7 +131,7 @@ function Themed() {
   );
   return (
     <NavigationContainer theme={navTheme}>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <StatusBar style="light" />
       <Root />
     </NavigationContainer>
   );
