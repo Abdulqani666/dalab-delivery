@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSettings } from '../settings';
 import {
   View,
@@ -10,6 +10,7 @@ import {
   TouchableOpacity,
   Alert,
   Linking,
+  Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,6 +29,16 @@ export default function LoginScreen() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPw, setShowPw] = useState(false);
+  const [kb, setKb] = useState(false); // keyboard is open
+
+  useEffect(() => {
+    const a = Keyboard.addListener('keyboardDidShow', () => setKb(true));
+    const b = Keyboard.addListener('keyboardDidHide', () => setKb(false));
+    return () => {
+      a.remove();
+      b.remove();
+    };
+  }, []);
   const [busy, setBusy] = useState(false);
 
   const forgot = () => {
@@ -69,8 +80,8 @@ export default function LoginScreen() {
 
   return (
     <SafeAreaView style={s.safe}>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView contentContainerStyle={[s.wrap, kb && { paddingBottom: 24 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={s.langRow}>
             {[['en', 'English'], ['so', 'Soomaali']].map(([k, label]) => (
               <TouchableOpacity key={k} onPress={() => setLang(k)} style={[s.langBtn, lang === k && s.langOn]} hitSlop={6}>
@@ -79,6 +90,7 @@ export default function LoginScreen() {
             ))}
           </View>
 
+          {!kb && (
           <View style={s.brand}>
             <View style={s.logo}>
               <Ionicons name="bicycle" size={40} color={colors.onAccent} />
@@ -86,6 +98,7 @@ export default function LoginScreen() {
             <Text style={s.title}>{APP_NAME}</Text>
             <Text style={s.tagline}>{t('tagline')}</Text>
           </View>
+          )}
 
           <View style={s.tabs}>
             {[
