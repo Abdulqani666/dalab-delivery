@@ -19,7 +19,7 @@
       "package": "com.dalab.delivery",
       "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#0f1a1a",
+        "backgroundColor": "#f29b1d",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
