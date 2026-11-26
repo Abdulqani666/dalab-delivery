@@ -1,9 +1,9 @@
 // Dalab Delivery design tokens. Dark teal base, orange for actions.
-export const colors = {
+const dark = {
   bg: '#0b1415',
   surface: '#121f20',
   surface2: '#182b2c',
-  card: '#121f20', // kept for older code
+  card: '#121f20',
   border: '#223a3a',
   text: '#f4f7f7',
   muted: '#8ea3a2',
@@ -19,6 +19,29 @@ export const colors = {
   dangerSoft: 'rgba(229,83,75,0.16)',
   onAccent: '#1a1204',
 };
+
+const light = {
+  bg: '#f3f6f6',
+  surface: '#ffffff',
+  surface2: '#e8eeee',
+  card: '#ffffff',
+  border: '#d3dedd',
+  text: '#10201f',
+  muted: '#5b7170',
+  orange: '#c77700',
+  orangeSoft: 'rgba(199,119,0,0.14)',
+  teal: '#17806f',
+  tealSoft: 'rgba(23,128,111,0.14)',
+  info: '#2b7fc4',
+  infoSoft: 'rgba(43,127,196,0.14)',
+  ok: '#1f9a62',
+  okSoft: 'rgba(31,154,98,0.14)',
+  danger: '#d03e36',
+  dangerSoft: 'rgba(208,62,54,0.12)',
+  onAccent: '#1a1204',
+};
+
+export const palettes = { dark, light };
 
 export const radius = { sm: 10, md: 14, lg: 20, xl: 28, pill: 999 };
 

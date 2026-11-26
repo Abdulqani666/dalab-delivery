@@ -1,14 +1,14 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { NavigationContainer, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AuthProvider, useAuth } from './src/AuthContext';
-import { colors } from './src/theme';
+import { SettingsProvider, useSettings } from './src/settings';
 
 import LoginScreen from './src/screens/LoginScreen';
 import HomeScreen from './src/screens/HomeScreen';
@@ -17,23 +17,12 @@ import OrderDetailScreen from './src/screens/OrderDetailScreen';
 import RiderScreen from './src/screens/RiderScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 
-const navTheme = {
-  ...DarkTheme,
-  colors: {
-    ...DarkTheme.colors,
-    background: colors.bg,
-    card: colors.bg,
-    text: colors.text,
-    border: colors.border,
-    primary: colors.orange,
-  },
-};
-
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
 
 function Tabs() {
   const { isStaff } = useAuth();
+  const { colors, t } = useSettings();
   const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
@@ -63,16 +52,17 @@ function Tabs() {
         },
       })}
     >
-      <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Orders" component={OrdersScreen} options={{ title: 'My rides' }} />
-      {isStaff ? <Tab.Screen name="Deliveries" component={RiderScreen} /> : null}
-      <Tab.Screen name="Profile" component={ProfileScreen} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: t('home') }} />
+      <Tab.Screen name="Orders" component={OrdersScreen} options={{ title: t('myRides') }} />
+      {isStaff ? <Tab.Screen name="Deliveries" component={RiderScreen} options={{ title: t('rides') }} /> : null}
+      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: t('profile') }} />
     </Tab.Navigator>
   );
 }
 
 function Root() {
   const { user, profile, loading } = useAuth();
+  const { colors, t } = useSettings();
 
   if (loading) {
     return (
@@ -107,24 +97,46 @@ function Root() {
       ) : (
         <>
           <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-          <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Ride details' }} />
+          <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: t('rideDetails') }} />
         </>
       )}
     </Stack.Navigator>
   );
 }
 
+function Themed() {
+  const { colors, isDark } = useSettings();
+  const navTheme = useMemo(
+    () => ({
+      ...DefaultTheme,
+      dark: isDark,
+      colors: {
+        ...DefaultTheme.colors,
+        background: colors.bg,
+        card: colors.bg,
+        text: colors.text,
+        border: colors.border,
+        primary: colors.orange,
+      },
+    }),
+    [colors, isDark]
+  );
+  return (
+    <NavigationContainer theme={navTheme}>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Root />
+    </NavigationContainer>
+  );
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        
-          <NavigationContainer theme={navTheme}>
-            <StatusBar style="light" />
-            <Root />
-          </NavigationContainer>
-        
-      </AuthProvider>
+      <SettingsProvider>
+        <AuthProvider>
+          <Themed />
+        </AuthProvider>
+      </SettingsProvider>
     </SafeAreaProvider>
   );
 }

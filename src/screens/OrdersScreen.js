@@ -1,15 +1,18 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useCallback, useEffect, useState } from 'react';
+import { useSettings } from '../settings';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../supabase';
 import { useLive } from '../useLive';
 import { useAuth } from '../AuthContext';
-import { colors, radius, type } from '../theme';
+import { radius, type } from '../theme';
 import { EmptyState, Pill } from '../ui';
-import { money, STATUS, formatDate } from '../utils';
+import { money, statusInfo, formatDate } from '../utils';
 
 export default function OrdersScreen({ navigation }) {
+  const { colors, t } = useSettings();
+  const s = useMemo(() => makeStyles(colors), [colors]);
   const { user } = useAuth();
   const [orders, setOrders] = useState(null);
 
@@ -30,7 +33,7 @@ export default function OrdersScreen({ navigation }) {
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
-      <Text style={s.title}>My rides</Text>
+      <Text style={s.title}>{t('myRides')}</Text>
       {orders === null ? (
         <ActivityIndicator color={colors.orange} style={{ marginTop: 60 }} />
       ) : (
@@ -42,11 +45,11 @@ export default function OrdersScreen({ navigation }) {
           refreshing={false}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <EmptyState icon="bicycle-outline" title="No rides yet" text="Request a moto and it will appear here." />
+            <EmptyState icon="bicycle-outline" title={t('noRides')} text={t('noRidesText')} />
           }
           renderItem={({ item }) => {
-            const st = STATUS[item.status] || STATUS.new;
-            const summary = `${item.kind === 'parcel' ? 'Parcel' : 'Ride'} to ${item.dest_text}`;
+            const st = statusInfo(item.status, colors, t);
+            const summary = t(item.kind === 'parcel' ? 'parcelTo' : 'rideTo', { place: item.dest_text });
             return (
               <TouchableOpacity
                 style={s.card}
@@ -59,9 +62,9 @@ export default function OrdersScreen({ navigation }) {
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
                     <Text style={s.shop} numberOfLines={1}>
-                      {item.kind === 'parcel' ? 'Parcel' : 'Moto ride'}
+                      {item.kind === 'parcel' ? t('parcel') : t('motoRide')}
                     </Text>
-                    <Text style={s.date}>{formatDate(item.created_at)}</Text>
+                    <Text style={s.date}>{formatDate(item.created_at, t)}</Text>
                   </View>
                   <Text style={s.total}>{money(item.price)}</Text>
                 </View>
@@ -83,7 +86,7 @@ export default function OrdersScreen({ navigation }) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   title: { ...type.title, color: colors.text, paddingHorizontal: 16, paddingTop: 8 },
   card: {

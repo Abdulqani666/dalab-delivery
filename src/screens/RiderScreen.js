@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useMemo, useCallback, useEffect, useRef, useState } from 'react';
+import { useSettings } from '../settings';
 import { View, Text, StyleSheet, FlatList, Alert, Linking, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,10 +8,12 @@ import { supabase } from '../supabase';
 import { useLive } from '../useLive';
 import { useAuth } from '../AuthContext';
 import { Button, Card, EmptyState, Pill } from '../ui';
-import { colors, radius, type } from '../theme';
-import { money, STATUS, formatDate } from '../utils';
+import { radius, type } from '../theme';
+import { money, statusInfo, formatDate } from '../utils';
 
 export default function RiderScreen() {
+  const { colors, t } = useSettings();
+  const s = useMemo(() => makeStyles(colors), [colors]);
   const { user } = useAuth();
   const [orders, setOrders] = useState(null);
   const watchRef = useRef(null);
@@ -73,14 +76,14 @@ export default function RiderScreen() {
 
   const setStatus = async (order, patch) => {
     const { error } = await supabase.from('rides').update(patch).eq('id', order.id);
-    if (error) Alert.alert('Could not update', 'Check your internet connection and try again.');
+    if (error) Alert.alert(t('couldNotUpdate'), t('tryAgain'));
     load();
   };
 
   const accept = async (o) => {
     const { data, error } = await supabase.rpc('accept_ride', { p_ride: o.id });
-    if (error) Alert.alert('Could not accept', 'Check your internet connection and try again.');
-    else if (!data) Alert.alert('Too late', 'This ride was cancelled or taken by another rider.');
+    if (error) Alert.alert(t('couldNotAccept'), t('tryAgain'));
+    else if (!data) Alert.alert(t('tooLate'), t('tooLateMsg'));
     load();
   };
 
@@ -94,15 +97,15 @@ export default function RiderScreen() {
 
   const header = (
     <View style={{ gap: 14, marginBottom: 4 }}>
-      <Text style={s.title}>Rides</Text>
+      <Text style={s.title}>{t('rides')}</Text>
       <View style={s.stats}>
         <View style={[s.stat, { backgroundColor: colors.orangeSoft }]}>
           <Text style={[s.statNum, { color: colors.orange }]}>{available}</Text>
-          <Text style={s.statLabel}>New requests</Text>
+          <Text style={s.statLabel}>{t('newRequests')}</Text>
         </View>
         <View style={[s.stat, { backgroundColor: colors.tealSoft }]}>
           <Text style={[s.statNum, { color: colors.teal }]}>{mine}</Text>
-          <Text style={s.statLabel}>My active</Text>
+          <Text style={s.statLabel}>{t('myActive')}</Text>
         </View>
       </View>
     </View>
@@ -122,23 +125,23 @@ export default function RiderScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={header}
           ListEmptyComponent={
-            <EmptyState icon="bicycle-outline" title="No requests right now" text="New ride requests appear here automatically." />
+            <EmptyState icon="bicycle-outline" title={t('noRequests')} text={t('noRequestsText')} />
           }
           renderItem={({ item: o }) => {
-            const st = STATUS[o.status] || STATUS.new;
+            const st = statusInfo(o.status, colors, t);
             return (
               <Card>
                 <View style={s.rowBetween}>
                   <Text style={s.shop} numberOfLines={1}>
-                    {o.kind === 'parcel' ? 'Parcel' : 'Moto ride'}
+                    {o.kind === 'parcel' ? t('parcel') : t('motoRide')}
                   </Text>
                   <Pill label={st.short} color={st.color} bg={st.bg} icon={st.icon} />
                 </View>
-                <Text style={s.date}>{formatDate(o.created_at)}</Text>
+                <Text style={s.date}>{formatDate(o.created_at, t)}</Text>
 
                 <View style={s.items}>
-                  <Text style={s.item}>From: {o.pickup_text || (o.pickup ? 'Customer location (GPS)' : '—')}</Text>
-                  <Text style={s.item}>To: {o.dest_text}</Text>
+                  <Text style={s.item}>{t('from')}: {o.pickup_text || (o.pickup ? t('customerGps') : '—')}</Text>
+                  <Text style={s.item}>{t('to')}: {o.dest_text}</Text>
                 </View>
 
                 <View style={s.person}>
@@ -155,29 +158,29 @@ export default function RiderScreen() {
                 ) : null}
 
                 <View style={s.cash}>
-                  <Text style={s.cashLabel}>Price (cash)</Text>
+                  <Text style={s.cashLabel}>{t('priceCash')}</Text>
                   <Text style={s.cashValue}>{money(o.price)}</Text>
                 </View>
 
                 <View style={s.actions}>
-                  {o.status === 'new' && <Button title="Accept ride" icon="checkmark" onPress={() => accept(o)} style={{ flex: 1 }} />}
+                  {o.status === 'new' && <Button title={t('acceptRide')} icon="checkmark" onPress={() => accept(o)} style={{ flex: 1 }} />}
 
                   {o.status === 'accepted' && (
                     <>
-                      <Button title="Go to customer" icon="navigate" variant="ghost" onPress={() => navigate(o.pickup)} style={{ flex: 1 }} />
-                      <Button title="Start trip" icon="play" onPress={() => setStatus(o, { status: 'ontrip' })} style={{ flex: 1 }} />
+                      <Button title={t('goCustomer')} icon="navigate" variant="ghost" onPress={() => navigate(o.pickup)} style={{ flex: 1 }} />
+                      <Button title={t('startTrip')} icon="play" onPress={() => setStatus(o, { status: 'ontrip' })} style={{ flex: 1 }} />
                     </>
                   )}
 
                   {o.status === 'ontrip' && (
                     <Button
-                      title="Trip finished"
+                      title={t('tripFinished')}
                       icon="checkmark-done"
                       variant="success"
                       onPress={() =>
-                        Alert.alert('Finished?', `Did you collect ${money(o.price)} in cash?`, [
-                          { text: 'Not yet', style: 'cancel' },
-                          { text: 'Yes, finished', onPress: () => setStatus(o, { status: 'completed' }) },
+                        Alert.alert(t('finishedAsk'), t('finishedMsg', { price: money(o.price) }), [
+                          { text: t('notYet'), style: 'cancel' },
+                          { text: t('yesFinished'), onPress: () => setStatus(o, { status: 'completed' }) },
                         ])
                       }
                       style={{ flex: 1 }}
@@ -187,7 +190,7 @@ export default function RiderScreen() {
 
                 {o.status !== 'new' && o.customer_phone ? (
                   <Button
-                    title="Call customer"
+                    title={t('callCustomer')}
                     icon="call"
                     small
                     variant="secondary"
@@ -204,7 +207,7 @@ export default function RiderScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   title: { ...type.title, color: colors.text },
   stats: { flexDirection: 'row', gap: 12 },

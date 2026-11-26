@@ -1,5 +1,4 @@
 import { CURRENCY, DELIVERY } from './config';
-import { colors } from './theme';
 
 export function haversineKm(a, b) {
   const R = 6371;
@@ -34,22 +33,28 @@ export function toShop(row) {
 
 export const money = (n) => `${CURRENCY}${Number(n || 0).toFixed(2)}`;
 
-export const STATUS = {
-  new: { label: 'Looking for a rider', short: 'New', step: 0, icon: 'time', color: colors.orange, bg: colors.orangeSoft },
-  accepted: { label: 'Rider is coming to you', short: 'Accepted', step: 1, icon: 'bicycle', color: colors.info, bg: colors.infoSoft },
-  ontrip: { label: 'On the way', short: 'On trip', step: 2, icon: 'navigate', color: colors.teal, bg: colors.tealSoft },
-  completed: { label: 'Completed', short: 'Done', step: 3, icon: 'checkmark-circle', color: colors.ok, bg: colors.okSoft },
-  cancelled: { label: 'Cancelled', short: 'Cancelled', step: -1, icon: 'close-circle', color: colors.danger, bg: colors.dangerSoft },
+const STATUS_DEF = {
+  new: { key: 'new', step: 0, icon: 'time', color: 'orange', bg: 'orangeSoft' },
+  accepted: { key: 'accepted', step: 1, icon: 'bicycle', color: 'info', bg: 'infoSoft' },
+  ontrip: { key: 'ontrip', step: 2, icon: 'navigate', color: 'teal', bg: 'tealSoft' },
+  completed: { key: 'completed', step: 3, icon: 'checkmark-circle', color: 'ok', bg: 'okSoft' },
+  cancelled: { key: 'cancelled', step: -1, icon: 'close-circle', color: 'danger', bg: 'dangerSoft' },
 };
 
-export function formatDate(value) {
+// Label, icon and colours for a ride status, in the current language and theme.
+export function statusInfo(status, colors, t) {
+  const d = STATUS_DEF[status] || STATUS_DEF.new;
+  return { step: d.step, icon: d.icon, color: colors[d.color], bg: colors[d.bg], label: t('st_' + d.key), short: t('sh_' + d.key) };
+}
+
+export function formatDate(value, t) {
   if (!value) return '';
   const d = new Date(value);
   const now = new Date();
   const sameDay = d.toDateString() === now.toDateString();
   const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  if (sameDay) return `Today, ${time}`;
-  return `${d.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`;
+  if (sameDay) return `${t ? t('today') : 'Today'}, ${time}`;
+  return `${d.toLocaleDateString('en', { day: 'numeric', month: 'short' })}, ${time}`;
 }
 
 export function firstName(name) {

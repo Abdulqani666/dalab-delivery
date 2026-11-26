@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { useSettings } from '../settings';
 import {
   View,
   Text,
@@ -14,11 +15,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../AuthContext';
 import { Button, Field } from '../ui';
-import { colors, radius, type } from '../theme';
+import { radius, type } from '../theme';
 import { APP_NAME, SUPPORT_WHATSAPP } from '../config';
 
 export default function LoginScreen() {
+  const { colors, t } = useSettings();
+  const s = useMemo(() => makeStyles(colors), [colors]);
   const { signIn, signUp } = useAuth();
+  const { lang, setLang } = useSettings();
   const [mode, setMode] = useState('login'); // 'login' | 'signup'
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -28,22 +32,22 @@ export default function LoginScreen() {
 
   const forgot = () => {
     const digits = phone.replace(/[^0-9]/g, '');
-    if (digits.length < 7) return Alert.alert('Forgot password', 'First type your phone number above, then tap "Forgot password?" again.');
-    const text = `Hello Dalab Delivery, I forgot my password. My phone number is ${digits}. Please reset it.`;
+    if (digits.length < 7) return Alert.alert(t('forgotTitle'), t('forgotNeedPhone'));
+    const text = t('forgotMsg', { phone: digits });
     if (!SUPPORT_WHATSAPP) {
-      return Alert.alert('Reset your password', 'Please contact Dalab Delivery support with your phone number and we will reset your password.');
+      return Alert.alert(t('resetTitle'), t('resetNoSupport'));
     }
-    Alert.alert('Reset your password', 'We will open WhatsApp so you can ask support to reset it. They will give you a new password.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Open WhatsApp', onPress: () => Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(text)}`) },
+    Alert.alert(t('resetTitle'), t('resetAsk'), [
+      { text: t('cancel'), style: 'cancel' },
+      { text: t('openWhatsApp'), onPress: () => Linking.openURL(`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(text)}`) },
     ]);
   };
 
   const submit = async () => {
     const digits = phone.replace(/[^0-9]/g, '');
-    if (mode === 'signup' && name.trim().length < 2) return Alert.alert('Your name', 'Please enter your name.');
-    if (digits.length < 7) return Alert.alert('Phone number', 'Enter your phone number, for example 252 90 123 4567.');
-    if (password.length < 6) return Alert.alert('Password', 'Your password needs at least 6 characters.');
+    if (mode === 'signup' && name.trim().length < 2) return Alert.alert(t('nameTitle'), t('nameMsg'));
+    if (digits.length < 7) return Alert.alert(t('phoneNumber'), t('phoneMsg'));
+    if (password.length < 6) return Alert.alert(t('password'), t('pwMsg'));
 
     setBusy(true);
     try {
@@ -51,13 +55,13 @@ export default function LoginScreen() {
       else await signIn(phone, password);
     } catch (e) {
       const m = String(e?.message || '').toLowerCase();
-      let msg = 'Something went wrong. Please try again.';
-      if (m.includes('already registered')) msg = 'This phone number already has an account. Please log in.';
-      else if (m.includes('invalid login')) msg = 'Wrong phone number or password.';
+      let msg = t('errGeneric');
+      if (m.includes('already registered')) msg = t('errExists');
+      else if (m.includes('invalid login')) msg = t('errWrong');
       else if (m.includes('confirm email'))
-        msg = 'Setup problem: in Supabase turn OFF "Confirm email" (Authentication > Sign In / Providers > Email).';
-      else if (m.includes('network') || m.includes('fetch')) msg = 'No internet connection.';
-      Alert.alert('Could not continue', msg);
+        msg = t('errSetup');
+      else if (m.includes('network') || m.includes('fetch')) msg = t('errNet');
+      Alert.alert(t('couldNotContinue'), msg);
     } finally {
       setBusy(false);
     }
@@ -67,18 +71,26 @@ export default function LoginScreen() {
     <SafeAreaView style={s.safe}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={s.langRow}>
+            {[['en', 'English'], ['so', 'Soomaali']].map(([k, label]) => (
+              <TouchableOpacity key={k} onPress={() => setLang(k)} style={[s.langBtn, lang === k && s.langOn]} hitSlop={6}>
+                <Text style={[s.langText, lang === k && { color: colors.onAccent }]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
           <View style={s.brand}>
             <View style={s.logo}>
               <Ionicons name="bicycle" size={40} color={colors.onAccent} />
             </View>
             <Text style={s.title}>{APP_NAME}</Text>
-            <Text style={s.tagline}>Fast. Reliable. On time.</Text>
+            <Text style={s.tagline}>{t('tagline')}</Text>
           </View>
 
           <View style={s.tabs}>
             {[
-              ['login', 'Log in'],
-              ['signup', 'Create account'],
+              ['login', t('logIn')],
+              ['signup', t('createAccount')],
             ].map(([key, label]) => (
               <TouchableOpacity
                 key={key}
@@ -93,11 +105,11 @@ export default function LoginScreen() {
 
           <View style={{ gap: 12 }}>
             {mode === 'signup' && (
-              <Field icon="person-outline" placeholder="Your name" value={name} onChangeText={setName} />
+              <Field icon="person-outline" placeholder={t('yourName')} value={name} onChangeText={setName} />
             )}
             <Field
               icon="call-outline"
-              placeholder="Phone number"
+              placeholder={t('phoneNumber')}
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
@@ -105,7 +117,7 @@ export default function LoginScreen() {
             <View>
               <Field
                 icon="lock-closed-outline"
-                placeholder="Password"
+                placeholder={t('password')}
                 secureTextEntry={!showPw}
                 value={password}
                 onChangeText={setPassword}
@@ -119,21 +131,21 @@ export default function LoginScreen() {
 
           {mode === 'login' && (
             <TouchableOpacity onPress={forgot} style={s.forgot} hitSlop={8}>
-              <Text style={s.footLink}>Forgot password?</Text>
+              <Text style={s.footLink}>{t('forgotPassword')}</Text>
             </TouchableOpacity>
           )}
 
           <Button
-            title={mode === 'signup' ? 'Create account' : 'Log in'}
+            title={mode === 'signup' ? t('createAccount') : t('logIn')}
             onPress={submit}
             loading={busy}
             style={{ marginTop: mode === 'login' ? 14 : 22 }}
           />
 
           <Text style={s.foot}>
-            {mode === 'login' ? 'New to Dalab Delivery? ' : 'Already have an account? '}
+            {mode === 'login' ? t('newToApp') : t('haveAccount')}
             <Text style={s.footLink} onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}>
-              {mode === 'login' ? 'Create an account' : 'Log in'}
+              {mode === 'login' ? t('createAnAccount') : t('logIn')}
             </Text>
           </Text>
         </ScrollView>
@@ -142,9 +154,13 @@ export default function LoginScreen() {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   wrap: { flexGrow: 1, justifyContent: 'center', padding: 24 },
+  langRow: { flexDirection: 'row', alignSelf: 'flex-end', gap: 8, marginBottom: 12 },
+  langBtn: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  langOn: { backgroundColor: colors.orange, borderColor: colors.orange },
+  langText: { color: colors.muted, fontWeight: '700', fontSize: 13 },
   brand: { alignItems: 'center', marginBottom: 32 },
   logo: {
     width: 80,

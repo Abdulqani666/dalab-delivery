@@ -1,20 +1,23 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useCallback, useEffect, useState } from 'react';
+import { useSettings } from '../settings';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator, Alert, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { supabase } from '../supabase';
 import { useLive } from '../useLive';
-import { colors, radius, type } from '../theme';
+import { radius, type } from '../theme';
 import { Button, Card, EmptyState, Avatar } from '../ui';
-import { money, STATUS, formatDate } from '../utils';
+import { money, statusInfo, formatDate } from '../utils';
 
 const STEPS = [
-  { label: 'Moto requested', icon: 'megaphone' },
-  { label: 'Rider accepted', icon: 'person' },
-  { label: 'On the way', icon: 'bicycle' },
-  { label: 'Completed', icon: 'checkmark' },
+  { label: 'stepRequested', icon: 'megaphone' },
+  { label: 'stepAccepted', icon: 'person' },
+  { label: 'stepOnWay', icon: 'bicycle' },
+  { label: 'stepCompleted', icon: 'checkmark' },
 ];
 
 export default function OrderDetailScreen({ route }) {
+  const { colors, t } = useSettings();
+  const s = useMemo(() => makeStyles(colors), [colors]);
   const { orderId } = route.params;
   const [order, setOrder] = useState(null); // null = loading, false = not found
 
@@ -33,23 +36,23 @@ export default function OrderDetailScreen({ route }) {
   if (order === false)
     return (
       <View style={s.screen}>
-        <EmptyState icon="alert-circle-outline" title="Ride not found" />
+        <EmptyState icon="alert-circle-outline" title={t('rideNotFound')} />
       </View>
     );
 
-  const st = STATUS[order.status] || STATUS.new;
+  const st = statusInfo(order.status, colors, t);
   const step = st.step;
   const cancelled = order.status === 'cancelled';
 
   const cancel = () =>
-    Alert.alert('Cancel this ride?', 'The rider will be told.', [
-      { text: 'Keep ride', style: 'cancel' },
+    Alert.alert(t('cancelAsk'), t('cancelAskMsg'), [
+      { text: t('keepRide'), style: 'cancel' },
       {
-        text: 'Cancel ride',
+        text: t('cancelRide'),
         style: 'destructive',
         onPress: async () => {
           const { data, error } = await supabase.rpc('cancel_ride', { p_ride: order.id });
-          if (error || !data) Alert.alert('Could not cancel', 'The trip may have just started.');
+          if (error || !data) Alert.alert(t('couldNotCancel'), t('couldNotCancelMsg'));
           load();
         },
       },
@@ -64,7 +67,7 @@ export default function OrderDetailScreen({ route }) {
         </View>
         <Text style={[s.heroTitle, { color: st.color }]}>{st.label}</Text>
         <Text style={s.heroSub}>
-          {order.kind === 'parcel' ? 'Parcel' : 'Ride'} · {formatDate(order.created_at)}
+          {order.kind === 'parcel' ? t('parcel') : t('ride')} · {formatDate(order.created_at, t)}
         </Text>
       </View>
 
@@ -82,7 +85,7 @@ export default function OrderDetailScreen({ route }) {
                   </View>
                   {!last && <View style={[s.line, i < step && { backgroundColor: colors.orange }]} />}
                 </View>
-                <Text style={[s.stepText, done && { color: colors.text, fontWeight: '700' }]}>{x.label}</Text>
+                <Text style={[s.stepText, done && { color: colors.text, fontWeight: '700' }]}>{t(x.label)}</Text>
               </View>
             );
           })}
@@ -92,15 +95,15 @@ export default function OrderDetailScreen({ route }) {
       {/* Rider */}
       {order.rider_name && !cancelled ? (
         <Card>
-          <Text style={s.label}>Your rider</Text>
+          <Text style={s.label}>{t('yourRider')}</Text>
           <View style={s.riderRow}>
             <Avatar name={order.rider_name} size={48} />
             <View style={{ flex: 1, marginLeft: 12 }}>
               <Text style={s.riderName}>{order.rider_name}</Text>
-              <Text style={s.riderSub}>Moto rider</Text>
+              <Text style={s.riderSub}>{t('motoRider')}</Text>
             </View>
             {order.rider_phone && order.status !== 'completed' ? (
-              <Button title="Call" icon="call" small onPress={() => Linking.openURL(`tel:${order.rider_phone}`)} />
+              <Button title={t('call')} icon="call" small onPress={() => Linking.openURL(`tel:${order.rider_phone}`)} />
             ) : null}
           </View>
         </Card>
@@ -108,11 +111,11 @@ export default function OrderDetailScreen({ route }) {
 
       {/* Receipt */}
       <Card>
-        <Text style={s.label}>Trip</Text>
+        <Text style={s.label}>{t('trip')}</Text>
         <View style={{ marginTop: 12, gap: 12 }}>
           <View style={s.place}>
             <Ionicons name="radio-button-on" size={18} color={colors.ok} />
-            <Text style={s.t}>{order.pickup_text || (order.pickup ? 'My current location' : '—')}</Text>
+            <Text style={s.t}>{order.pickup_text || (order.pickup ? t('myLocation') : '—')}</Text>
           </View>
           <View style={s.place}>
             <Ionicons name="location" size={18} color={colors.orange} />
@@ -121,7 +124,7 @@ export default function OrderDetailScreen({ route }) {
         </View>
         <View style={s.divider} />
         <View style={s.rowLine}>
-          <Text style={[s.total, { flex: 1 }]}>Price (cash)</Text>
+          <Text style={[s.total, { flex: 1 }]}>{t('priceCash')}</Text>
           <Text style={[s.total, { color: colors.orange }]}>{money(order.price)}</Text>
         </View>
         {order.note ? (
@@ -132,12 +135,12 @@ export default function OrderDetailScreen({ route }) {
         ) : null}
       </Card>
 
-      {order.status === 'new' || order.status === 'accepted' ? <Button title="Cancel ride" variant="danger" icon="close" onPress={cancel} /> : null}
+      {order.status === 'new' || order.status === 'accepted' ? <Button title={t('cancelRide')} variant="danger" icon="close" onPress={cancel} /> : null}
     </ScrollView>
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   hero: { borderRadius: radius.xl, alignItems: 'center', paddingVertical: 24, paddingHorizontal: 16 },
   heroIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center' },

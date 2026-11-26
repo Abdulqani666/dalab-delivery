@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useMemo, useCallback, useEffect, useState } from 'react';
+import { useSettings } from '../settings';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,17 +7,19 @@ import * as Location from 'expo-location';
 import { supabase } from '../supabase';
 import { useLive } from '../useLive';
 import { useAuth } from '../AuthContext';
-import { colors, radius, type } from '../theme';
+import { radius, type } from '../theme';
 import { Button, Card, Field, Pill } from '../ui';
-import { money, firstName, STATUS } from '../utils';
+import { money, firstName, statusInfo } from '../utils';
 
 const KINDS = [
-  { key: 'passenger', label: 'Ride', icon: 'person' },
-  { key: 'parcel', label: 'Parcel', icon: 'cube' },
+  { key: 'passenger', label: 'ride', icon: 'person' },
+  { key: 'parcel', label: 'parcel', icon: 'cube' },
 ];
 const STEP = 0.25;
 
 export default function HomeScreen({ navigation }) {
+  const { colors, t } = useSettings();
+  const s = useMemo(() => makeStyles(colors), [colors]);
   const { user, profile } = useAuth();
   const [kind, setKind] = useState('passenger');
   const [pin, setPin] = useState(null);
@@ -64,9 +67,9 @@ export default function HomeScreen({ navigation }) {
   useLive('home-rides', 'rides', `customer_id=eq.${user.id}`, loadActive);
 
   const request = async () => {
-    if (dest.trim().length < 2) return Alert.alert('Where to?', 'Please write where you want to go.');
+    if (dest.trim().length < 2) return Alert.alert(t('whereAlertTitle'), t('whereAlertMsg'));
     if (!pin && pickupText.trim().length < 2)
-      return Alert.alert('Pick-up', 'Turn on your location, or write where the rider should meet you.');
+      return Alert.alert(t('pickup'), t('pickupAlertMsg'));
     setBusy(true);
     try {
       const { data, error } = await supabase
@@ -91,13 +94,13 @@ export default function HomeScreen({ navigation }) {
       setNote('');
       navigation.navigate('OrderDetail', { orderId: data.id });
     } catch (e) {
-      Alert.alert('Could not request a moto', 'Check your internet connection and try again.');
+      Alert.alert(t('couldNotRequest'), t('tryAgain'));
     } finally {
       setBusy(false);
     }
   };
 
-  const st = active ? STATUS[active.status] : null;
+  const st = active ? statusInfo(active.status, colors, t) : null;
 
   return (
     <SafeAreaView style={s.safe} edges={['top']}>
@@ -105,8 +108,8 @@ export default function HomeScreen({ navigation }) {
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
           <View style={s.top}>
             <View>
-              <Text style={s.hello}>{firstName(profile?.name) ? `Hello, ${firstName(profile.name)}` : 'Welcome'}</Text>
-              <Text style={s.sub}>Where do you want to go?</Text>
+              <Text style={s.hello}>{firstName(profile?.name) ? t('hello', { name: firstName(profile.name) }) : t('welcome')}</Text>
+              <Text style={s.sub}>{t('whereTo')}</Text>
             </View>
             <View style={s.badge}>
               <Ionicons name="bicycle" size={22} color={colors.onAccent} />
@@ -119,7 +122,7 @@ export default function HomeScreen({ navigation }) {
                 <Ionicons name={st.icon} size={24} color={st.color} />
                 <View style={{ flex: 1, marginLeft: 12 }}>
                   <Text style={[s.activeTitle, { color: st.color }]}>{st.label}</Text>
-                  <Text style={s.activeSub} numberOfLines={1}>To {active.dest_text}</Text>
+                  <Text style={s.activeSub} numberOfLines={1}>{t('toPlace', { place: active.dest_text })}</Text>
                 </View>
                 <Ionicons name="chevron-forward" size={20} color={st.color} />
               </View>
@@ -132,42 +135,42 @@ export default function HomeScreen({ navigation }) {
               return (
                 <TouchableOpacity key={k.key} style={[s.kind, on && s.kindOn]} onPress={() => setKind(k.key)} activeOpacity={0.85}>
                   <Ionicons name={k.icon} size={20} color={on ? colors.onAccent : colors.muted} />
-                  <Text style={[s.kindText, on && { color: colors.onAccent }]}>{k.label}</Text>
+                  <Text style={[s.kindText, on && { color: colors.onAccent }]}>{t(k.label)}</Text>
                 </TouchableOpacity>
               );
             })}
           </View>
 
           <Card>
-            <Text style={s.label}>Pick-up</Text>
+            <Text style={s.label}>{t('pickup')}</Text>
             <View style={s.locRow}>
               <Ionicons name={locState === 'ok' ? 'location' : 'location-outline'} size={22} color={locState === 'ok' ? colors.ok : colors.muted} />
               <Text style={s.locText}>
-                {locState === 'ok' ? 'My current location' : locState === 'loading' ? 'Finding your location…' : 'Location is off'}
+                {locState === 'ok' ? t('myLocation') : locState === 'loading' ? t('findingLocation') : t('locationOff')}
               </Text>
               <TouchableOpacity onPress={locate} hitSlop={8}>
-                <Text style={s.link}>{locState === 'ok' ? 'Update' : 'Turn on'}</Text>
+                <Text style={s.link}>{locState === 'ok' ? t('update') : t('turnOn')}</Text>
               </TouchableOpacity>
             </View>
             <Field
               icon="flag-outline"
-              placeholder="Landmark or area (optional)"
+              placeholder={t('landmark')}
               value={pickupText}
               onChangeText={setPickupText}
               style={{ marginTop: 10 }}
             />
 
-            <Text style={[s.label, { marginTop: 18 }]}>Destination</Text>
+            <Text style={[s.label, { marginTop: 18 }]}>{t('destination')}</Text>
             <Field
               icon="navigate-outline"
-              placeholder={kind === 'parcel' ? 'Where should we take the parcel?' : 'Where are you going?'}
+              placeholder={kind === 'parcel' ? t('whereParcel') : t('whereGoing')}
               value={dest}
               onChangeText={setDest}
               style={{ marginTop: 8 }}
             />
             <Field
               icon="create-outline"
-              placeholder={kind === 'parcel' ? 'What is it, who receives it? (optional)' : 'Note for the rider (optional)'}
+              placeholder={kind === 'parcel' ? t('noteParcel') : t('noteRider')}
               value={note}
               onChangeText={setNote}
               style={{ marginTop: 10 }}
@@ -175,7 +178,7 @@ export default function HomeScreen({ navigation }) {
           </Card>
 
           <Card>
-            <Text style={s.label}>Your price</Text>
+            <Text style={s.label}>{t('yourPrice')}</Text>
             <View style={s.priceRow}>
               <TouchableOpacity style={s.pBtn} onPress={() => setPrice((p) => Math.max(STEP, p - STEP))} hitSlop={8}>
                 <Ionicons name="remove" size={24} color={colors.text} />
@@ -185,17 +188,17 @@ export default function HomeScreen({ navigation }) {
                 <Ionicons name="add" size={24} color={colors.onAccent} />
               </TouchableOpacity>
             </View>
-            <Text style={s.hint}>Pay the rider in cash at the end. A higher price gets a rider faster.</Text>
+            <Text style={s.hint}>{t('priceHint')}</Text>
           </Card>
 
-          <Button title="Request moto" icon="bicycle" onPress={request} loading={busy} />
+          <Button title={t('requestMoto')} icon="bicycle" onPress={request} loading={busy} />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   hello: { ...type.title, color: colors.text },

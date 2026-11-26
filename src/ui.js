@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   TouchableOpacity,
   Text,
@@ -8,11 +8,19 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, radius, type } from './theme';
+import { radius, type } from './theme';
+import { useSettings } from './settings';
+
+function useS() {
+  const { colors } = useSettings();
+  const s = useMemo(() => makeStyles(colors), [colors]);
+  return { colors, s };
+}
 
 // ---------- Button ----------
 // variant: primary (orange) | secondary (outlined) | success | danger | ghost
 export function Button({ title, onPress, variant = 'primary', icon, loading, disabled, small, style }) {
+  const { colors, s } = useS();
   const v = {
     primary: { bg: colors.orange, fg: colors.onAccent, border: colors.orange },
     secondary: { bg: 'transparent', fg: colors.text, border: colors.border },
@@ -48,6 +56,7 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
 
 // ---------- Text field with optional icon ----------
 export function Field({ icon, style, inputStyle, ...props }) {
+  const { colors, s } = useS();
   return (
     <View style={[s.field, style]}>
       {icon ? <Ionicons name={icon} size={19} color={colors.muted} style={{ marginRight: 10 }} /> : null}
@@ -63,6 +72,7 @@ export function Field({ icon, style, inputStyle, ...props }) {
 
 // ---------- Card ----------
 export function Card({ children, style, onPress }) {
+  const { colors, s } = useS();
   const Wrap = onPress ? TouchableOpacity : View;
   return (
     <Wrap
@@ -76,7 +86,10 @@ export function Card({ children, style, onPress }) {
 }
 
 // ---------- Pill (small status label) ----------
-export function Pill({ label, color = colors.teal, bg = colors.tealSoft, icon, style }) {
+export function Pill({ label, color, bg, icon, style }) {
+  const { colors, s } = useS();
+  color = color || colors.teal;
+  bg = bg || colors.tealSoft;
   return (
     <View style={[s.pill, { backgroundColor: bg }, style]}>
       {icon ? <Ionicons name={icon} size={12} color={color} style={{ marginRight: 4 }} /> : null}
@@ -87,6 +100,7 @@ export function Pill({ label, color = colors.teal, bg = colors.tealSoft, icon, s
 
 // ---------- Section heading ----------
 export function SectionTitle({ title, action, onAction, style }) {
+  const { colors, s } = useS();
   return (
     <View style={[s.sectionRow, style]}>
       <Text style={s.sectionTitle}>{title}</Text>
@@ -101,6 +115,7 @@ export function SectionTitle({ title, action, onAction, style }) {
 
 // ---------- Empty state ----------
 export function EmptyState({ icon = 'file-tray-outline', title, text, children }) {
+  const { colors, s } = useS();
   return (
     <View style={s.empty}>
       <View style={s.emptyIcon}>
@@ -115,6 +130,7 @@ export function EmptyState({ icon = 'file-tray-outline', title, text, children }
 
 // ---------- Round avatar with initials ----------
 export function Avatar({ name = '', size = 56 }) {
+  const { colors, s } = useS();
   const initials = name
     .trim()
     .split(/\s+/)
@@ -130,6 +146,7 @@ export function Avatar({ name = '', size = 56 }) {
 
 // ---------- Floating bar at the bottom (cart / checkout) ----------
 export function BottomBar({ label, value, onPress, icon = 'bag-handle' }) {
+  const { colors, s } = useS();
   return (
     <TouchableOpacity style={s.bar} onPress={onPress} activeOpacity={0.9}>
       <View style={s.barLeft}>
@@ -143,7 +160,7 @@ export function BottomBar({ label, value, onPress, icon = 'bag-handle' }) {
   );
 }
 
-const s = StyleSheet.create({
+const makeStyles = (colors) => StyleSheet.create({
   btn: {
     minHeight: 52,
     paddingHorizontal: 18,
