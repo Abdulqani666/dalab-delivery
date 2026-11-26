@@ -240,7 +240,7 @@ const makeStyles = (colors) => StyleSheet.create({
   },
 
   shellHead: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 22 },
-  sheet: { flex: 1, backgroundColor: colors.bg, borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
+  sheet: { flex: 1, backgroundColor: colors.bg, borderTopLeftRadius: 44, borderTopRightRadius: 44, overflow: 'hidden' },
   chip: { paddingHorizontal: 16, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.headerChip },
   chipOn: { backgroundColor: colors.orange },
   chipText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },

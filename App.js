@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
@@ -20,6 +20,27 @@ import ProfileScreen from './src/screens/ProfileScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+
+function Splash() {
+  return (
+    <View style={{ flex: 1, backgroundColor: '#eaf1fb' }}>
+      <View style={{ alignItems: 'center', paddingTop: 90 }}>
+        <View style={{ width: 92, height: 92, borderRadius: 28, backgroundColor: '#f7941d', alignItems: 'center', justifyContent: 'center' }}>
+          <Ionicons name="bicycle" size={50} color="#1b1204" />
+        </View>
+        <Text style={{ color: '#10223f', fontSize: 32, fontWeight: '800', marginTop: 16 }}>Dalab Delivery</Text>
+        <Text style={{ color: '#10223f', fontSize: 16, marginTop: 6 }}>Fast. Reliable. On time.</Text>
+      </View>
+      <Image source={require('./assets/splash-rider.png')} resizeMode="cover" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '52%', width: '100%' }} />
+      <View style={{ position: 'absolute', bottom: 40, left: 60, right: 60, alignItems: 'center' }}>
+        <View style={{ height: 4, alignSelf: 'stretch', borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.5)' }}>
+          <View style={{ height: 4, width: '45%', borderRadius: 2, backgroundColor: '#f7941d' }} />
+        </View>
+        <Text style={{ color: '#ffffff', marginTop: 10, fontWeight: '700' }}>Loading...</Text>
+      </View>
+    </View>
+  );
+}
 
 function Tabs() {
   const { isStaff } = useAuth();
@@ -67,26 +88,14 @@ function Root() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.header, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 92, height: 92, borderRadius: 28, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="bicycle" size={48} color={colors.onAccent} />
-        </View>
-        <Text style={{ color: '#ffffff', fontSize: 26, fontWeight: '800', marginTop: 16 }}>Dalab Delivery</Text>
-        <ActivityIndicator color={colors.orange} style={{ marginTop: 22 }} />
-      </View>
+      <Splash />
     );
   }
 
   // Signed in but profile not created yet (sign-up in progress) -> wait.
   if (user && !profile) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.header, alignItems: 'center', justifyContent: 'center' }}>
-        <View style={{ width: 92, height: 92, borderRadius: 28, backgroundColor: colors.orange, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="bicycle" size={48} color={colors.onAccent} />
-        </View>
-        <Text style={{ color: '#ffffff', fontSize: 26, fontWeight: '800', marginTop: 16 }}>Dalab Delivery</Text>
-        <ActivityIndicator color={colors.orange} style={{ marginTop: 22 }} />
-      </View>
+      <Splash />
     );
   }
 

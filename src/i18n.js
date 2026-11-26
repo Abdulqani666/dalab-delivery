@@ -1,6 +1,7 @@
 // All words shown in the app, in English (en) and Somali (so).
 // Use {name} style placeholders; t('key', { name: 'Ali' }).
 const en = {
+  or: 'or', contGoogle: 'Continue with Google', contApple: 'Continue with Apple', soonMsg: 'Coming soon. For now, log in with your phone number and password.',
   car: 'Car', moto: 'Moto', carDriver: 'Car driver', vehicle: 'Vehicle',
   wallet: 'Wallet', balance: 'Balance', topUp: 'Top up', topUpMsg: 'Send a top-up request. The admin adds the money to your wallet after you pay.',
   amount: 'Amount', requestTopUp: 'Request top-up', topUpSent: 'Request sent. Wait for the admin to approve it.',
@@ -172,6 +173,7 @@ const en = {
 };
 
 const so = {
+  or: 'ama', contGoogle: 'Ku sii wad Google', contApple: 'Ku sii wad Apple', soonMsg: 'Dhawaan ayuu imanayaa. Hadda ku gal lambarkaaga taleefanka iyo erayga sirta.',
   car: 'Baabuur', moto: 'Moto', carDriver: 'Darawal baabuur', vehicle: 'Gaadhi',
   wallet: 'Jeebka', balance: 'Haraaga', topUp: 'Ku shub lacag', topUpMsg: 'Dir codsi lacag-shubid. Maamuuhu wuxuu lacagta kuugu daraa jeebkaaga marka aad bixiso.',
   amount: 'Qadarka', requestTopUp: 'Codso lacag-shubid', topUpSent: 'Codsiga waa la diray. Sug in maamuuhu oggolaado.',

@@ -129,6 +129,18 @@ export default function LoginScreen() {
 
           <Button title={mode === 'signup' ? t('createAccount') : t('logIn')} onPress={submit} loading={busy} style={{ marginTop: 22 }} />
 
+          <View style={s.orRow}>
+            <View style={s.orLine} />
+            <Text style={s.orText}>{t('or')}</Text>
+            <View style={s.orLine} />
+          </View>
+          {[['logo-google', t('contGoogle'), '#ea4335'], ['logo-apple', t('contApple'), colors.text]].map(([ic, label, col]) => (
+            <TouchableOpacity key={ic} style={s.social} activeOpacity={0.85} onPress={() => Alert.alert(label, t('soonMsg'))}>
+              <Ionicons name={ic} size={20} color={col} />
+              <Text style={s.socialText}>{label}</Text>
+            </TouchableOpacity>
+          ))}
+
           {mode === 'login' && (
             <TouchableOpacity onPress={forgot} style={s.forgot} hitSlop={8}>
               <Text style={s.link}>{t('forgotPassword')}</Text>
@@ -165,6 +177,11 @@ const makeStyles = (colors) =>
     tabTextOn: { color: colors.text },
     tabBar: { height: 3, alignSelf: 'stretch', borderRadius: 3, backgroundColor: 'transparent' },
     eye: { position: 'absolute', right: 14, top: 0, bottom: 0, justifyContent: 'center' },
+    orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 18, marginBottom: 4 },
+    orLine: { flex: 1, height: 1, backgroundColor: colors.border },
+    orText: { color: colors.muted, fontSize: 13 },
+    social: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 50, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginTop: 10 },
+    socialText: { color: colors.text, fontWeight: '700', fontSize: 15 },
     forgot: { alignSelf: 'center', marginTop: 16 },
     link: { color: colors.orangeText, fontWeight: '700', fontSize: 15 },
   });
